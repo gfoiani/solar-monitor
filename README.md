@@ -17,6 +17,22 @@ installs on an older 32-bit phone, but the app closes as soon as it is opened.
 Copy `build/app/outputs/flutter-apk/app-release.apk` to the phone and open it. On the first
 start, enter the accounts or choose the sample data. Credentials are encrypted on the phone.
 
+## Publish a release
+
+Every release carries two APKs: 64 bit for nearly all phones, 32 bit for the older ones.
+
+1. Raise `version` in `pubspec.yaml`, both the name and the number after `+`. Commit and push.
+2. Write what changed, in Italian, in a Markdown file outside the repository.
+3. Publish:
+
+   ```sh
+   tool/release.sh --publish /path/to/notes.md
+   ```
+
+The script runs the tests, builds both APKs, checks their signature, processor and version,
+then creates the tag and the GitHub release. Without `--publish` it stops before that and
+leaves the files in `build/release`.
+
 ## The signing key
 
 Android installs an update only if it is signed with the same key as the app it replaces.
