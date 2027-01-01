@@ -20,7 +20,8 @@ const chartAxisWidth = 46.0;
 const _barsSpace = 1.0;
 const _fadedAlpha = 0.35;
 
-// Room for two lines or for the button, so that choosing a step does not move the chart.
+// Room for three lines or for the button, so that choosing a step does not move the chart.
+// It grows with the text.
 const _readingHeight = 48.0;
 
 /// Production next to consumption, step by step. Touching a step shows its numbers, touching
@@ -115,7 +116,7 @@ class _EnergyChartState extends ConsumerState<EnergyChart> {
           ),
         ],
         ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _readingHeight),
+          constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(_readingHeight)),
           child: Row(
             children: [
               Expanded(child: Text(_reading(formats, visible), style: Theme.of(context).textTheme.bodySmall)),

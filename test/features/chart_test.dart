@@ -24,9 +24,16 @@ PeriodReading _reading(Period period) => PeriodReading(
 const _hint = 'Tocca il grafico per leggere i valori';
 const _wednesday = 'mercoledì 15: prodotta 40,0 kWh, consumata 1,0 kWh';
 
-Future<void> _openWeek(WidgetTester tester, {PeriodReading Function(Period)? reading}) async {
+Future<void> _openWeek(
+  WidgetTester tester, {
+  PeriodReading Function(Period)? reading,
+  double textScale = 1,
+  Size size = const Size(400, 2400),
+}) async {
   await pumpApp(
     tester,
+    textScale: textScale,
+    size: size,
     settings: bothAccounts,
     repository: FakePlantRepository(onPeriod: reading ?? _reading),
   );
@@ -91,6 +98,17 @@ void main() {
 
     await _tapLastBar(tester);
 
+    expect(tester.getRect(find.byType(BarChart)), before);
+  });
+
+  testWidgets('choosing a bar does not move the chart with very large text', (tester) async {
+    // The letters of the test font are about twice as wide as the real ones.
+    await _openWeek(tester, textScale: 2, size: const Size(720, 3000));
+    final before = tester.getRect(find.byType(BarChart));
+
+    await _tapLastBar(tester);
+
+    expect(find.text(_wednesday), findsOneWidget);
     expect(tester.getRect(find.byType(BarChart)), before);
   });
 

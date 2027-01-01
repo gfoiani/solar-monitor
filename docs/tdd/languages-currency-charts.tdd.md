@@ -15,6 +15,7 @@
 |---|---|---|
 | Languages and currency | `b481bdf`: the suite does not compile, `Formats`, `Currency`, `ApiFailure` and the translations are missing | `1be8658`: 357 tests pass |
 | Chart, and findings of the independent review | 9 of 10 chart tests fail, plus 2 on the setup form and the country of the phone, 2 on texts; `format_test.dart` does not compile | 376 tests pass |
+| Chart steady with very large text, from the second review | The chart moves down by 32 pixels | 377 tests pass |
 
 Commands: `fvm flutter test --coverage`, `fvm flutter analyze` (no issues).
 
