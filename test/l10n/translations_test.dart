@@ -120,4 +120,17 @@ void main() {
         if (breakable.hasMatch(value)) key,
     ], isEmpty);
   });
+
+  test('French months that start with a vowel need no elision', () {
+    final texts = lookupAppLocalizations(const Locale('fr'));
+    for (final text in [texts.pricesFrom('avril 2027'), texts.pricesBetween('avril 2027', 'août 2027')]) {
+      expect(text, isNot(matches(RegExp(r'\b[Dd]e a'))));
+    }
+    expect(texts.validFrom, isNot(endsWith(' de')));
+  });
+
+  test('says so when a service gives an error without a code', () {
+    const error = ResponseApiException(ApiService.foxEss, ApiFailure.errorCode);
+    expect(describeApiFailure(error, formatsIn('it').texts), 'FoxESS: errore del servizio (codice assente).');
+  });
 }

@@ -175,4 +175,37 @@ void main() {
       }
     });
   }
+
+  testWidgets('messages already on the first screen change language too', (tester) async {
+    await pumpApp(tester);
+    await scrollAndTap(tester, find.text('Verifica e salva'));
+    expect(find.text('Compila almeno uno dei due servizi.'), findsOneWidget);
+    await scrollAndTap(tester, find.byIcon(Icons.language));
+    await scrollAndTap(tester, find.text('English'));
+    await goBack(tester);
+    expect(find.text('Fill in at least one of the two services.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).first, 'me@example.com');
+    await scrollAndTap(tester, find.text('Check and save'));
+    expect(find.text('Required'), findsNWidgets(2));
+    await scrollAndTap(tester, find.byIcon(Icons.language));
+    await scrollAndTap(tester, find.text('Deutsch'));
+    await goBack(tester);
+    expect(find.text('Required'), findsNothing);
+    expect(find.text('Pflichtfeld'), findsNWidgets(2));
+    expect(find.text('me@example.com'), findsOneWidget);
+  });
+
+  testWidgets('a chosen language follows the country of the phone when it changes', (tester) async {
+    await pumpApp(tester, settings: bothAccounts, repository: repository, phoneLocales: const [Locale('en', 'US')]);
+    await _openLanguages(tester);
+    await scrollAndTap(tester, find.text('English'));
+    BuildContext context() => tester.element(find.byType(Scaffold).last);
+    expect(Localizations.localeOf(context()), const Locale('en', 'US'));
+
+    tester.platformDispatcher.localesTestValue = const [Locale('en', 'GB')];
+    await tester.pumpAndSettle();
+
+    expect(Localizations.localeOf(context()), const Locale('en', 'GB'));
+  });
 }

@@ -110,4 +110,30 @@ void main() {
     expect(italian.dayTime(DateTime(2026, 7, 15, 9, 5)), '15 luglio alle 09:05');
     expect(british.dayTime(DateTime(2026, 7, 15, 9, 5)), '15 July at 09:05');
   });
+
+  test('the days on the axis are short in every language', () {
+    for (final (language, region) in [
+      ('it', 'IT'),
+      ('en', 'GB'),
+      ('de', 'DE'),
+      ('fr', 'FR'),
+      ('es', 'ES'),
+      ('pt', 'PT'),
+    ]) {
+      final formats = formatsIn(language, region);
+      for (var day = 13; day < 20; day++) {
+        expect(formats.axis(PeriodKind.week, DateTime(2026, 7, day)).length, lessThanOrEqualTo(4), reason: language);
+      }
+    }
+    expect(formatsIn('pt', 'PT').axis(PeriodKind.week, DateTime(2026, 7, 18)), 'sáb');
+  });
+
+  test('a limit in money has no decimals, and its symbol where the language puts it', () {
+    expect(formatsIn('en', 'GB').wholeMoney(2, Currency.gbp), '£2');
+    expect(formatsIn('it', 'IT').wholeMoney(500, Currency.huf), '500 Ft');
+  });
+
+  test('minus zero is zero', () {
+    expect(parseDecimal('-0')!.isNegative, isFalse);
+  });
 }
