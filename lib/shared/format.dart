@@ -42,11 +42,11 @@ double? parseDecimal(String text) {
 }
 
 String formatPeriod(Period period) => switch (period.kind) {
-      PeriodKind.day => '${_weekdays[period.start.weekday - 1]} ${formatDayMonth(period.start)} ${period.start.year}',
-      PeriodKind.week => _dayRange(period.buckets.first, period.buckets.last),
-      PeriodKind.month => '${_months[period.start.month - 1]} ${period.start.year}',
-      PeriodKind.year => '${period.start.year}',
-    };
+  PeriodKind.day => '${_weekdays[period.start.weekday - 1]} ${formatDayMonth(period.start)} ${period.start.year}',
+  PeriodKind.week => _dayRange(period.buckets.first, period.buckets.last),
+  PeriodKind.month => '${_months[period.start.month - 1]} ${period.start.year}',
+  PeriodKind.year => '${period.start.year}',
+};
 
 /// Says the month and the year only once when they are the same.
 String _dayRange(DateTime first, DateTime last) {
@@ -60,19 +60,19 @@ String _dayRange(DateTime first, DateTime last) {
 
 /// The full name of one step of [kind], for tables and tooltips.
 String formatBucket(PeriodKind kind, DateTime bucket) => switch (kind) {
-      PeriodKind.day => 'ore ${bucket.hour}',
-      PeriodKind.week => '${_weekdays[bucket.weekday - 1]} ${bucket.day}',
-      PeriodKind.month => formatDayMonth(bucket),
-      PeriodKind.year => _months[bucket.month - 1],
-    };
+  PeriodKind.day => 'ore ${bucket.hour}',
+  PeriodKind.week => '${_weekdays[bucket.weekday - 1]} ${bucket.day}',
+  PeriodKind.month => formatDayMonth(bucket),
+  PeriodKind.year => _months[bucket.month - 1],
+};
 
 /// The short name of one step, for the axis of a chart.
 String formatAxis(PeriodKind kind, DateTime bucket) => switch (kind) {
-      PeriodKind.day => '${bucket.hour}',
-      PeriodKind.week => _weekdays[bucket.weekday - 1].substring(0, 3),
-      PeriodKind.month => '${bucket.day}',
-      PeriodKind.year => _months[bucket.month - 1][0].toUpperCase(),
-    };
+  PeriodKind.day => '${bucket.hour}',
+  PeriodKind.week => _weekdays[bucket.weekday - 1].substring(0, 3),
+  PeriodKind.month => '${bucket.day}',
+  PeriodKind.year => _months[bucket.month - 1][0].toUpperCase(),
+};
 
 String formatTime(DateTime time) => '${_two(time.hour)}:${_two(time.minute)}';
 

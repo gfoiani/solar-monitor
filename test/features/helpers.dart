@@ -21,11 +21,7 @@ const bothAccounts = AppSettings(
 );
 
 class FakePlantRepository implements PlantRepository {
-  FakePlantRepository({
-    required this.onPeriod,
-    this.liveReading = _noLive,
-    this.capacity = const SourceReading(),
-  });
+  FakePlantRepository({required this.onPeriod, this.liveReading = _noLive, this.capacity = const SourceReading()});
 
   static const _noLive = LiveReading(solar: SourceReading(), fox: SourceReading());
 
@@ -88,9 +84,7 @@ Future<InMemoryKeyValueStore> pumpApp(
     httpClientProvider.overrideWithValue(client ?? MockClient((_) async => http.Response('', 500))),
     if (repository != null) repositoryProvider.overrideWithValue(repository),
   ];
-  await tester.pumpWidget(
-    ProviderScope(retry: (_, _) => null, overrides: overrides, child: const SolarMonitorApp()),
-  );
+  await tester.pumpWidget(ProviderScope(retry: (_, _) => null, overrides: overrides, child: const SolarMonitorApp()));
   // Something that never ends, like a progress circle, never settles.
   settles ? await tester.pumpAndSettle() : await tester.pump();
   if (!settles) await tester.pump();

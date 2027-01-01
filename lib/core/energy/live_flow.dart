@@ -23,8 +23,10 @@ final class LiveFlow {
   final double? batteryLevel;
 
   double? get home => switch ((production, gridImport, gridExport, batteryCharge, batteryDischarge)) {
-        (final production?, final bought?, final sold?, final charge?, final discharge?) =>
-          max(0, production + bought + discharge - sold - charge),
-        _ => null,
-      };
+    (final production?, final bought?, final sold?, final charge?, final discharge?) => max(
+      0,
+      production + bought + discharge - sold - charge,
+    ),
+    _ => null,
+  };
 }

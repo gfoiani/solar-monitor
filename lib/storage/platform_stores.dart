@@ -15,8 +15,7 @@ final class SecureKeyValueStore implements KeyValueStore {
   Future<String?> read(String key) => _guard(() => _storage.read(key: key));
 
   @override
-  Future<void> write(String key, String value) =>
-      _guard(() => _storage.write(key: key, value: value));
+  Future<void> write(String key, String value) => _guard(() => _storage.write(key: key, value: value));
 
   // For when the user asks to erase everything: then the unreadable key goes too. The plugin
   // opens the key even to delete, so without this an unreadable one could never be replaced.
@@ -40,17 +39,13 @@ final class CacheKeyValueStore implements KeyValueStore {
   Future<String?> read(String key) => _guard(() => _preferences.getString(key));
 
   @override
-  Future<void> write(String key, String value) =>
-      _guard(() => _preferences.setString(key, value));
+  Future<void> write(String key, String value) => _guard(() => _preferences.setString(key, value));
 
   @override
   Future<void> clear() => _guard(_preferences.clear);
 }
 
-Future<T> _guard<T>(
-  Future<T> Function() action, {
-  StorageException orElse = const StorageException(),
-}) async {
+Future<T> _guard<T>(Future<T> Function() action, {StorageException orElse = const StorageException()}) async {
   try {
     return await action();
   } on PlatformException {

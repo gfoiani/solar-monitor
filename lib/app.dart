@@ -13,15 +13,15 @@ class SolarMonitorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Solar Monitor',
-        debugShowCheckedModeBanner: false,
-        locale: const Locale('it'),
-        supportedLocales: const [Locale('it')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: appTheme(Brightness.light),
-        darkTheme: appTheme(Brightness.dark),
-        home: const _Root(),
-      );
+    title: 'Solar Monitor',
+    debugShowCheckedModeBanner: false,
+    locale: const Locale('it'),
+    supportedLocales: const [Locale('it')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    theme: appTheme(Brightness.light),
+    darkTheme: appTheme(Brightness.dark),
+    home: const _Root(),
+  );
 }
 
 class _Root extends ConsumerWidget {
@@ -29,18 +29,18 @@ class _Root extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(settingsProvider)) {
-        AsyncData(value: null) => const SetupScreen(),
-        AsyncData() => const HomeScreen(),
-        AsyncError() => Scaffold(
-            body: MessageView(
-              icon: Icons.lock_outline,
-              message: 'Non riesco a leggere le impostazioni salvate su questo telefono.',
-              actionLabel: 'Riprova',
-              onAction: () => ref.invalidate(settingsProvider),
-              otherLabel: 'Ricomincia da capo',
-              onOther: () => confirmAndDeleteEverything(context, ref),
-            ),
-          ),
-        _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      };
+    AsyncData(value: null) => const SetupScreen(),
+    AsyncData() => const HomeScreen(),
+    AsyncError() => Scaffold(
+      body: MessageView(
+        icon: Icons.lock_outline,
+        message: 'Non riesco a leggere le impostazioni salvate su questo telefono.',
+        actionLabel: 'Riprova',
+        onAction: () => ref.invalidate(settingsProvider),
+        otherLabel: 'Ricomincia da capo',
+        onOther: () => confirmAndDeleteEverything(context, ref),
+      ),
+    ),
+    _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
+  };
 }

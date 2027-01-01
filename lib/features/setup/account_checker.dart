@@ -14,12 +14,12 @@ final class AccountChecker {
   final DateTime Function() _now;
 
   Future<void> checkSolarEdge(SolarEdgeAccount account) => SolarEdgeClient(
-        email: account.email,
-        password: account.password,
-        siteId: account.siteId,
-        client: _client,
-        now: _now,
-      ).energy(Period.day(_now()));
+    email: account.email,
+    password: account.password,
+    siteId: account.siteId,
+    client: _client,
+    now: _now,
+  ).energy(Period.day(_now()));
 
   Future<List<FoxDevice>> foxDevices(String apiKey) =>
       FoxEssClient(apiKey: apiKey, client: _client, now: _now).devices();

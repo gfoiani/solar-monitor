@@ -39,12 +39,12 @@ class _Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Row(
-        spacing: 16,
-        children: [
-          SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 3)),
-          Expanded(child: Text('Leggo i dati dell\'impianto…')),
-        ],
-      );
+    spacing: 16,
+    children: [
+      SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 3)),
+      Expanded(child: Text('Leggo i dati dell\'impianto…')),
+    ],
+  );
 }
 
 class _LiveValues extends StatelessWidget {
@@ -108,10 +108,7 @@ class _LiveValues extends StatelessWidget {
           // When the live values fail too, FoxESS has already been named.
           if (capacity?.error != null && capacity?.value == null && reading?.fox.error == null)
             'Capacità della batteria non disponibile.',
-        ]) ...[
-          Text(problem, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          const SizedBox(height: 8),
-        ],
+        ]) ...[Text(problem, style: TextStyle(color: Theme.of(context).colorScheme.error)), const SizedBox(height: 8)],
         Text(
           '${_readAt(reading)}Valori indicativi: i due servizi si aggiornano in momenti diversi.',
           style: Theme.of(context).textTheme.bodySmall,
@@ -121,7 +118,7 @@ class _LiveValues extends StatelessWidget {
   }
 
   static String _readAt(LiveReading? reading) => switch (reading?.solar.savedAt ?? reading?.fox.savedAt) {
-        final time? => 'Letto alle ${formatTime(time)}. ',
-        null => '',
-      };
+    final time? => 'Letto alle ${formatTime(time)}. ',
+    null => '',
+  };
 }

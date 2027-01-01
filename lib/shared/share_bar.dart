@@ -107,7 +107,9 @@ class LegendDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-        dimension: 12,
-        child: DecoratedBox(decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
-      );
+    dimension: 12,
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+    ),
+  );
 }

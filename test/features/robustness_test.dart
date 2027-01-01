@@ -37,7 +37,12 @@ void main() {
     expect(find.textContaining('Leggo i dati'), findsOneWidget);
     expect(find.text('Batteria'), findsNothing);
 
-    plant.answer.complete(LiveReading(solar: SourceReading(value: 2, savedAt: testNow), fox: const SourceReading()));
+    plant.answer.complete(
+      LiveReading(
+        solar: SourceReading(value: 2, savedAt: testNow),
+        fox: const SourceReading(),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('Leggo i dati'), findsNothing);
     expect(find.text('2,0 kW'), findsOneWidget);
@@ -45,9 +50,12 @@ void main() {
 
   testWidgets('settings that cannot be read can be tried again before starting over', (tester) async {
     final store = _LockedStore();
-    await pumpApp(tester, settings: bothAccounts, secureStore: store, repository: _SlowPlant()..answer.complete(
-      const LiveReading(solar: SourceReading(), fox: SourceReading()),
-    ));
+    await pumpApp(
+      tester,
+      settings: bothAccounts,
+      secureStore: store,
+      repository: _SlowPlant()..answer.complete(const LiveReading(solar: SourceReading(), fox: SourceReading())),
+    );
     expect(find.text('Ricomincia da capo'), findsOneWidget);
 
     store.isLocked = false;

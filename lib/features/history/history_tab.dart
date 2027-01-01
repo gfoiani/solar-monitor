@@ -20,11 +20,7 @@ class HistoryTab extends ConsumerWidget {
         await ref.read(periodProvider(period).future);
       },
       children: [
-        PeriodPicker(
-          period: period,
-          kinds: PeriodKind.values,
-          notifier: notifier,
-        ),
+        PeriodPicker(period: period, kinds: PeriodKind.values, notifier: notifier),
         PeriodView(period: period, onChanged: notifier.select),
       ],
     );

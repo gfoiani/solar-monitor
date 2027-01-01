@@ -14,17 +14,16 @@ import 'helpers.dart';
 Finder _field(String label) => find.widgetWithText(TextFormField, label);
 
 http.Response _foxDevices(List<String> serials) => jsonResponse({
-      'errno': 0,
-      'result': {
-        'data': [
-          for (final serial in serials) {'deviceSN': serial, 'deviceType': 'Modello $serial', 'hasBattery': true},
-        ],
-      },
-    });
+  'errno': 0,
+  'result': {
+    'data': [
+      for (final serial in serials) {'deviceSN': serial, 'deviceType': 'Modello $serial', 'hasBattery': true},
+    ],
+  },
+});
 
-MockClient _fox(List<String> serials) => MockClient(
-      (r) async => r.url.path == '/op/v0/device/list' ? _foxDevices(serials) : http.Response('', 500),
-    );
+MockClient _fox(List<String> serials) =>
+    MockClient((r) async => r.url.path == '/op/v0/device/list' ? _foxDevices(serials) : http.Response('', 500));
 
 Future<void> _submit(WidgetTester tester) async {
   await tester.tap(find.text('Verifica e salva'));
@@ -232,9 +231,7 @@ void main() {
     await pumpApp(
       tester,
       settings: const AppSettings(isDemo: true),
-      client: MockClient(
-        (r) async => r.url.path == '/op/v0/device/list' ? _foxDevices(['A1']) : await report.future,
-      ),
+      client: MockClient((r) async => r.url.path == '/op/v0/device/list' ? _foxDevices(['A1']) : await report.future),
     );
     expect(find.textContaining('kWh'), findsWidgets);
 

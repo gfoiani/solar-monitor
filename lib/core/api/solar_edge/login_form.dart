@@ -23,12 +23,14 @@ final class LoginForm {
     return LoginForm._(
       action: pageUrl.resolveUri(action),
       fields: Map.unmodifiable({
-        for (final input in form.querySelectorAll('input'))
-          ?input.attributes['name']: input.attributes['value'] ?? '',
+        for (final input in form.querySelectorAll('input')) ?input.attributes['name']: input.attributes['value'] ?? '',
       }),
     );
   }
 
-  Map<String, String> fill({required String username, required String password}) =>
-      {...fields, 'username': username, 'password': password};
+  Map<String, String> fill({required String username, required String password}) => {
+    ...fields,
+    'username': username,
+    'password': password,
+  };
 }

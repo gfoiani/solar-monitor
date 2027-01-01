@@ -7,12 +7,12 @@ const _grid = Color(0xFF020202);
 const _battery = Color(0xFF030303);
 
 Finder _segment(Color color) => find.byWidgetPredicate(
-      (w) =>
-          w is DecoratedBox &&
-          w.decoration is BoxDecoration &&
-          (w.decoration as BoxDecoration).color == color &&
-          (w.decoration as BoxDecoration).borderRadius == BorderRadius.circular(4),
-    );
+  (w) =>
+      w is DecoratedBox &&
+      w.decoration is BoxDecoration &&
+      (w.decoration as BoxDecoration).color == color &&
+      (w.decoration as BoxDecoration).borderRadius == BorderRadius.circular(4),
+);
 
 void main() {
   testWidgets('segments are visible and as wide as their share', (tester) async {

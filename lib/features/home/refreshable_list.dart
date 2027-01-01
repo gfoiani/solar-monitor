@@ -9,11 +9,11 @@ class RefreshableList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
-        onRefresh: onRefresh,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: children),
-        ),
-      );
+    onRefresh: onRefresh,
+    child: SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: children),
+    ),
+  );
 }

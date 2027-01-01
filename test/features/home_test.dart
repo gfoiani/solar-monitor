@@ -16,25 +16,23 @@ import 'helpers.dart';
 
 /// Each bucket makes 1 kWh, sells 0.2, stores 0.3, and takes 0.25 each from battery and grid.
 PeriodReading _reading(Period period) => PeriodReading(
-      solar: SourceReading(
-        savedAt: testNow,
-        value: [for (final b in period.buckets) SiteEnergyReading(start: b, production: 1)],
-      ),
-      fox: SourceReading(
-        savedAt: testNow,
-        value: foxReport(
-          length: period.length,
-          gridImport: 0.25,
-          gridExport: 0.2,
-          charge: 0.3,
-          discharge: 0.25,
-        ),
-      ),
-    );
+  solar: SourceReading(
+    savedAt: testNow,
+    value: [for (final b in period.buckets) SiteEnergyReading(start: b, production: 1)],
+  ),
+  fox: SourceReading(
+    savedAt: testNow,
+    value: foxReport(length: period.length, gridImport: 0.25, gridExport: 0.2, charge: 0.3, discharge: 0.25),
+  ),
+);
 
 void main() {
   testWidgets('today shows what was made, what was used and the two shares', (tester) async {
-    await pumpApp(tester, settings: bothAccounts, repository: FakePlantRepository(onPeriod: _reading));
+    await pumpApp(
+      tester,
+      settings: bothAccounts,
+      repository: FakePlantRepository(onPeriod: _reading),
+    );
 
     // 16 hours have started: 1 kWh made and 1 kWh used in each.
     expect(find.text('16,0 kWh'), findsWidgets);
@@ -52,13 +50,7 @@ void main() {
         liveReading: const LiveReading(
           solar: SourceReading(value: 2),
           fox: SourceReading(
-            value: FoxLive(
-              gridImport: 0,
-              gridExport: 0,
-              batteryCharge: 1.2,
-              batteryDischarge: 0,
-              batteryLevel: 64,
-            ),
+            value: FoxLive(gridImport: 0, gridExport: 0, batteryCharge: 1.2, batteryDischarge: 0, batteryLevel: 64),
           ),
         ),
       ),
@@ -125,7 +117,10 @@ void main() {
       repository: FakePlantRepository(
         onPeriod: (p) => PeriodReading(
           solar: _reading(p).solar,
-          fox: SourceReading(value: foxReport(length: p.length, unknown: {3, 4}), savedAt: testNow),
+          fox: SourceReading(
+            value: foxReport(length: p.length, unknown: {3, 4}),
+            savedAt: testNow,
+          ),
         ),
       ),
     );
@@ -145,7 +140,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('luglio 2026'), findsOneWidget);
     final next = find.byTooltip('Successivo');
-    expect(tester.widget<IconButton>(find.ancestor(of: next, matching: find.byType(IconButton)).first).onPressed, isNull);
+    expect(
+      tester.widget<IconButton>(find.ancestor(of: next, matching: find.byType(IconButton)).first).onPressed,
+      isNull,
+    );
 
     await tester.tap(find.byTooltip('Precedente'));
     await tester.pumpAndSettle();
@@ -175,7 +173,11 @@ void main() {
   });
 
   testWidgets('prices must make sense', (tester) async {
-    await pumpApp(tester, settings: bothAccounts, repository: FakePlantRepository(onPeriod: _reading));
+    await pumpApp(
+      tester,
+      settings: bothAccounts,
+      repository: FakePlantRepository(onPeriod: _reading),
+    );
     await tester.tap(find.text('Risparmio'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Imposta i prezzi'));
@@ -270,7 +272,11 @@ void main() {
   });
 
   testWidgets('table numbers say what they are to a screen reader', (tester) async {
-    await pumpApp(tester, settings: bothAccounts, repository: FakePlantRepository(onPeriod: _reading));
+    await pumpApp(
+      tester,
+      settings: bothAccounts,
+      repository: FakePlantRepository(onPeriod: _reading),
+    );
 
     await tester.tap(find.text('Vedi i numeri'));
     await tester.pumpAndSettle();
@@ -504,7 +510,10 @@ void main() {
       repository: FakePlantRepository(
         onPeriod: (p) => PeriodReading(
           solar: _reading(p).solar,
-          fox: SourceReading(value: foxReport(length: p.length, unknown: {3, 4}), savedAt: testNow),
+          fox: SourceReading(
+            value: foxReport(length: p.length, unknown: {3, 4}),
+            savedAt: testNow,
+          ),
           total: const DayTotal(
             production: 20,
             slot: EnergySlot(production: 20, gridImport: 2, gridExport: 0, batteryCharge: 0, batteryDischarge: 0),

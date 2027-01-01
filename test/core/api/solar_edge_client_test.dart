@@ -32,60 +32,65 @@ class FakeSolarEdge {
   Future<http.Response> handle(http.Request request) async {
     requests.add(request);
     return switch ((request.method, request.url.path)) {
-      ('GET', '/oauth2/authorize') => http.Response('', 302, headers: {
+      ('GET', '/oauth2/authorize') => http.Response(
+        '',
+        302,
+        headers: {
           'location': '/login?client_id=abc',
-          'set-cookie': 'XSRF-TOKEN=x1; Path=/; Secure,csrf-state=""; '
+          'set-cookie':
+              'XSRF-TOKEN=x1; Path=/; Secure,csrf-state=""; '
               'Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/',
-        }),
+        },
+      ),
       ('GET', '/login') => http.Response(
-          loginAction == null
-              ? loginPageHtml
-              : loginPageHtml.replaceAll('/login?client_id=abc&amp;response_type=code', loginAction!),
-          200,
-        ),
-      ('POST', '/login') when acceptLogin => http.Response('', 302, headers: {
-          'location': 'https://monitoring.solaredge.com/mfe/auth/callback?code=the-code',
-        }),
+        loginAction == null
+            ? loginPageHtml
+            : loginPageHtml.replaceAll('/login?client_id=abc&amp;response_type=code', loginAction!),
+        200,
+      ),
+      ('POST', '/login') when acceptLogin => http.Response(
+        '',
+        302,
+        headers: {'location': 'https://monitoring.solaredge.com/mfe/auth/callback?code=the-code'},
+      ),
       ('POST', '/login') => http.Response(loginPageHtml, rejection),
       ('POST', '/oauth2/token') => jsonResponse({'access_token': 'bearer-1', 'refresh_token': 'r'}),
-      ('POST', '/services/auth/token') =>
-        jsonResponse({}, headers: {'set-cookie': 'CSRF-TOKEN=c1; Path=/; Secure'}),
+      ('POST', '/services/auth/token') => jsonResponse({}, headers: {'set-cookie': 'CSRF-TOKEN=c1; Path=/; Secure'}),
       ('GET', '/services/dashboard/power/sites/1234') =>
         onPower?.call(request, count(request.url.path)) ?? _powerResponse(),
       ('GET', '/services/dashboard/energy/sites/1234') => jsonResponse({
-          'summary': <String, Object>{},
-          'chart': {
-            'measurements': [
-              {'measurementTime': '2026-12-01T00:00:00+01:00', 'production': 4200},
-              {'measurementTime': '2026-12-02T00:00:00+01:00', 'production': null},
-            ],
-          },
-        }),
+        'summary': <String, Object>{},
+        'chart': {
+          'measurements': [
+            {'measurementTime': '2026-12-01T00:00:00+01:00', 'production': 4200},
+            {'measurementTime': '2026-12-02T00:00:00+01:00', 'production': null},
+          ],
+        },
+      }),
       ('GET', '/services/dashboard/live-power/sites/1234') => jsonResponse({'currentAcPower': livePower}),
       _ => http.Response('unexpected ${request.method} ${request.url.path}', 404),
     };
   }
 
   SolarEdgeClient client({DateTime Function()? now}) => SolarEdgeClient(
-        email: 'me@example.com',
-        password: _password,
-        siteId: '1234',
-        client: MockClient(handle),
-        now: now,
-      );
+    email: 'me@example.com',
+    password: _password,
+    siteId: '1234',
+    client: MockClient(handle),
+    now: now,
+  );
 }
 
 http.Response _powerResponse() => jsonResponse({
-      'measurements': [
-        {'measurementTime': '2026-12-31T11:00:00+01:00', 'production': 1500, 'consumption': null},
-        {'measurementTime': '2026-12-31T12:00:00+01:00', 'production': null},
-        {'measurementTime': '2026-12-31T13:00:00+01:00', 'production': 0, 'import': 250.0, 'export': 0},
-      ],
-    });
+  'measurements': [
+    {'measurementTime': '2026-12-31T11:00:00+01:00', 'production': 1500, 'consumption': null},
+    {'measurementTime': '2026-12-31T12:00:00+01:00', 'production': null},
+    {'measurementTime': '2026-12-31T13:00:00+01:00', 'production': 0, 'import': 250.0, 'export': 0},
+  ],
+});
 
-Matcher _throws<T extends ApiException>() => throwsA(
-      isA<T>().having((e) => e.toString(), 'text', isNot(contains(_password))),
-    );
+Matcher _throws<T extends ApiException>() =>
+    throwsA(isA<T>().having((e) => e.toString(), 'text', isNot(contains(_password))));
 
 void main() {
   test('logs in and returns hourly energy in kWh', () async {
@@ -125,9 +130,7 @@ void main() {
   test('reads a month by day and never asks for the future', () async {
     final server = FakeSolarEdge();
 
-    final days = await server
-        .client(now: () => DateTime(2026, 12, 10, 9))
-        .energy(Period.month(DateTime(2026, 12)));
+    final days = await server.client(now: () => DateTime(2026, 12, 10, 9)).energy(Period.month(DateTime(2026, 12)));
 
     final query = server.last('/services/dashboard/energy/sites/1234').url.queryParameters;
     expect(query['chart-time-unit'], 'days');
@@ -230,9 +233,7 @@ void main() {
   });
 
   test('logs in again once when the server rejects the session', () async {
-    final server = FakeSolarEdge(
-      onPower: (_, call) => call == 1 ? http.Response('', 401) : _powerResponse(),
-    );
+    final server = FakeSolarEdge(onPower: (_, call) => call == 1 ? http.Response('', 401) : _powerResponse());
 
     final hours = await server.client().energy(_day);
 
@@ -264,9 +265,7 @@ void main() {
       email: 'me@example.com',
       password: _password,
       siteId: '1234',
-      client: MockClient(
-        (r) async => r.method == 'POST' ? http.Response('Bad request', 400) : server.handle(r),
-      ),
+      client: MockClient((r) async => r.method == 'POST' ? http.Response('Bad request', 400) : server.handle(r)),
     );
 
     await expectLater(client.energy(_day), _throws<ResponseApiException>());
@@ -356,10 +355,8 @@ void main() {
   });
 
   test('maps rate limits, server errors, bad JSON and network failures', () async {
-    Future<void> expectFailure(http.Response Function() power, Matcher matcher) => expectLater(
-          FakeSolarEdge(onPower: (_, _) => power()).client().energy(_day),
-          matcher,
-        );
+    Future<void> expectFailure(http.Response Function() power, Matcher matcher) =>
+        expectLater(FakeSolarEdge(onPower: (_, _) => power()).client().energy(_day), matcher);
 
     await expectFailure(() => http.Response('', 429), _throws<RateLimitApiException>());
     await expectFailure(() => http.Response('', 500), _throws<ResponseApiException>());

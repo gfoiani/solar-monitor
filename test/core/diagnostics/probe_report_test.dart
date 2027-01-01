@@ -10,13 +10,13 @@ final _solar = [
 ];
 
 FoxReport _fox({double charge = 0}) => FoxReport(
-      gridImport: [8.9, ...List.filled(23, 0)],
-      gridExport: List.filled(24, 0),
-      batteryCharge: [charge, ...List.filled(23, 0)],
-      batteryDischarge: List.filled(24, 0),
-      load: [8.9, ...List.filled(23, 0)],
-      production: List.filled(24, 0),
-    );
+  gridImport: [8.9, ...List.filled(23, 0)],
+  gridExport: List.filled(24, 0),
+  batteryCharge: [charge, ...List.filled(23, 0)],
+  batteryDischarge: List.filled(24, 0),
+  load: [8.9, ...List.filled(23, 0)],
+  production: List.filled(24, 0),
+);
 
 void main() {
   group('diagnoseSecondMeter', () {

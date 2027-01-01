@@ -21,15 +21,15 @@ void main() {
   });
 
   SolarEdgeClient clientWith(http.Response? Function(http.Request request) intercept) => SolarEdgeClient(
-        email: 'me@example.com',
-        password: 'pw',
-        siteId: '1234',
-        now: () => now,
-        client: MockClient((r) async {
-          if (r.method == 'POST' && r.url.path == '/login') passwords++;
-          return intercept(r) ?? await server.handle(r);
-        }),
-      );
+    email: 'me@example.com',
+    password: 'pw',
+    siteId: '1234',
+    now: () => now,
+    client: MockClient((r) async {
+      if (r.method == 'POST' && r.url.path == '/login') passwords++;
+      return intercept(r) ?? await server.handle(r);
+    }),
+  );
 
   test('waits a little when the network drops after the password was sent', () async {
     var isOffline = true;

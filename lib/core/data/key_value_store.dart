@@ -5,7 +5,7 @@ final class StorageException implements Exception {
 
   /// Not even erasing works: only Android can still do it.
   const StorageException.beyondRepair()
-      : _advice = 'Apri le impostazioni di Android, poi App, Solar Monitor, Memoria, e cancella i dati.';
+    : _advice = 'Apri le impostazioni di Android, poi App, Solar Monitor, Memoria, e cancella i dati.';
 
   final String _advice;
 

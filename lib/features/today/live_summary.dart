@@ -27,9 +27,9 @@ enum PanelsState { producing, idle }
 
 /// Null when the production is unknown.
 PanelsState? panelsOf(LiveFlow flow) => switch (flow.production) {
-      null => null,
-      final production => _isOn(production) ? PanelsState.producing : PanelsState.idle,
-    };
+  null => null,
+  final production => _isOn(production) ? PanelsState.producing : PanelsState.idle,
+};
 
 /// Where the house takes its energy: [own] is from the panels and the battery.
 enum SupplyState { own, mixed, grid }
@@ -43,25 +43,25 @@ SupplyState? supplyOf(LiveFlow flow) {
 }
 
 String? describeBattery(LiveFlow flow) => switch ((flow.batteryCharge, flow.batteryDischarge)) {
-      (final charge?, _) when _isOn(charge) => 'si carica',
-      (_, final discharge?) when _isOn(discharge) => 'si scarica',
-      (_?, _?) => 'ferma',
-      _ => null,
-    };
+  (final charge?, _) when _isOn(charge) => 'si carica',
+  (_, final discharge?) when _isOn(discharge) => 'si scarica',
+  (_?, _?) => 'ferma',
+  _ => null,
+};
 
 /// How much energy the battery holds. [capacity] is the nominal one, so the charge is rough.
 String? describeCharge({required double? level, required double? capacity}) => switch ((level, capacity)) {
-      (final level?, final capacity?) =>
-        'circa ${formatNumber(capacity * level / 100, 1)} di ${formatNumber(capacity, 1)} kWh',
-      (null, final capacity?) => 'capacità ${formatNumber(capacity, 1)} kWh',
-      _ => null,
-    };
+  (final level?, final capacity?) =>
+    'circa ${formatNumber(capacity * level / 100, 1)} di ${formatNumber(capacity, 1)} kWh',
+  (null, final capacity?) => 'capacità ${formatNumber(capacity, 1)} kWh',
+  _ => null,
+};
 
 String? describeGrid(LiveFlow flow) => switch ((flow.gridImport, flow.gridExport)) {
-      (final bought?, _) when _isOn(bought) => 'stai comprando',
-      (_, final sold?) when _isOn(sold) => 'stai vendendo',
-      (_?, _?) => 'nessuno scambio',
-      _ => null,
-    };
+  (final bought?, _) when _isOn(bought) => 'stai comprando',
+  (_, final sold?) when _isOn(sold) => 'stai vendendo',
+  (_?, _?) => 'nessuno scambio',
+  _ => null,
+};
 
 bool _isOn(double? kw) => (kw ?? 0) > _noiseKw;

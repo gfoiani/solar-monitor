@@ -47,7 +47,9 @@ class NoticeCard extends StatelessWidget {
           spacing: 12,
           children: [
             Icon(isProblem ? Icons.warning_amber_rounded : Icons.info_outline, color: foreground),
-            Expanded(child: Text(message, style: TextStyle(color: foreground))),
+            Expanded(
+              child: Text(message, style: TextStyle(color: foreground)),
+            ),
           ],
         ),
       ),

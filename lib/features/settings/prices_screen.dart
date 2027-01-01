@@ -83,13 +83,11 @@ class PricesScreen extends ConsumerWidget {
   }
 
   static Future<void> _edit(BuildContext context, WidgetRef ref, PriceList prices, PriceEntry entry) async {
-    final others = [for (final e in prices.entries) if (e != entry) e];
-    final changed = await showPriceDialog(
-      context,
-      now: ref.read(clockProvider)(),
-      initial: entry,
-      others: others,
-    );
+    final others = [
+      for (final e in prices.entries)
+        if (e != entry) e,
+    ];
+    final changed = await showPriceDialog(context, now: ref.read(clockProvider)(), initial: entry, others: others);
     if (changed == null || !context.mounted) return;
     await _save(context, ref, PriceList.of([...others, changed]));
   }
@@ -126,11 +124,9 @@ class _PriceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        title: Text(validity),
-        subtitle: Text(
-          'Paghi ${formatPrice(entry.prices.buy)} €, ti pagano ${formatPrice(entry.prices.sell)} € al kWh',
-        ),
-        onTap: onEdit,
-        trailing: IconButton(tooltip: 'Elimina', icon: const Icon(Icons.delete_outline), onPressed: onDelete),
-      );
+    title: Text(validity),
+    subtitle: Text('Paghi ${formatPrice(entry.prices.buy)} €, ti pagano ${formatPrice(entry.prices.sell)} € al kWh'),
+    onTap: onEdit,
+    trailing: IconButton(tooltip: 'Elimina', icon: const Icon(Icons.delete_outline), onPressed: onDelete),
+  );
 }

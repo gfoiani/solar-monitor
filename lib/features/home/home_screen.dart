@@ -50,8 +50,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  void _open(Widget screen) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  void _open(Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context) {
@@ -82,9 +81,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab.index,
         onDestinationSelected: (index) => setState(() => _tab = _Tab.values[index]),
-        destinations: [
-          for (final tab in _Tab.values) NavigationDestination(icon: Icon(tab.icon), label: tab.label),
-        ],
+        destinations: [for (final tab in _Tab.values) NavigationDestination(icon: Icon(tab.icon), label: tab.label)],
       ),
     );
   }

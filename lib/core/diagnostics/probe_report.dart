@@ -40,23 +40,25 @@ String buildProbeReport({
     if (fox == null) 'FoxESS: nessun dato' else ..._foxLines(fox, period),
     if (fox != null) 'Batteria, capacità nominale: ${_kwh(batteryCapacity)}',
     if (secondMeter != null) _secondMeterLine(diagnoseSecondMeter(secondMeter, solarProduction: production.kwh)),
-    if (solar != null && fox != null) ...['', ..._mergedLines(PeriodEnergy.merge(period, solar: solar, fox: fox, total: total, now: period.end))],
+    if (solar != null && fox != null) ...[
+      '',
+      ..._mergedLines(PeriodEnergy.merge(period, solar: solar, fox: fox, total: total, now: period.end)),
+    ],
   ].join('\n');
 }
 
 List<String> _solarLines(_Total production, _Total consumption) => [
-      'Produzione SolarEdge: $production',
-      if (consumption.kwh != null) 'Consumo secondo SolarEdge: $consumption',
-    ];
+  'Produzione SolarEdge: $production',
+  if (consumption.kwh != null) 'Consumo secondo SolarEdge: $consumption',
+];
 
 List<String> _foxLines(FoxReport fox, Period period) {
   _Total total(List<double?> values) => _Total.of(period.buckets.map((b) => values[period.indexOf(b)]));
 
   final charge = total(fox.batteryCharge);
   final discharge = total(fox.batteryDischarge);
-  final isBatteryStill = charge.isComplete &&
-      discharge.isComplete &&
-      (charge.kwh ?? 0) + (discharge.kwh ?? 0) < _noiseEnergyKwh;
+  final isBatteryStill =
+      charge.isComplete && discharge.isComplete && (charge.kwh ?? 0) + (discharge.kwh ?? 0) < _noiseEnergyKwh;
   return [
     'Produzione secondo FoxESS: ${total(fox.production)}',
     'Consumo secondo FoxESS: ${total(fox.load)}',
@@ -69,11 +71,11 @@ List<String> _foxLines(FoxReport fox, Period period) {
 }
 
 String _secondMeterLine(SecondMeter state) => switch (state) {
-      SecondMeter.measuring => 'Secondo sensore (CT2): misura potenza.',
-      SecondMeter.silent =>
-        'Secondo sensore (CT2): nessuna misura, anche se i pannelli hanno prodotto. Manca o non è attivo.',
-      SecondMeter.unknown => 'Secondo sensore (CT2): non valutabile, servono letture in un giorno con produzione.',
-    };
+  SecondMeter.measuring => 'Secondo sensore (CT2): misura potenza.',
+  SecondMeter.silent =>
+    'Secondo sensore (CT2): nessuna misura, anche se i pannelli hanno prodotto. Manca o non è attivo.',
+  SecondMeter.unknown => 'Secondo sensore (CT2): non valutabile, servono letture in un giorno con produzione.',
+};
 
 List<String> _mergedLines(PeriodEnergy energy) {
   final summary = energy.summary;
@@ -101,10 +103,7 @@ final class _Total {
 
   factory _Total.of(Iterable<double?> hours) {
     final known = hours.nonNulls;
-    return _Total._(
-      known.isEmpty ? null : known.reduce((a, b) => a + b),
-      isComplete: known.length == hours.length,
-    );
+    return _Total._(known.isEmpty ? null : known.reduce((a, b) => a + b), isComplete: known.length == hours.length);
   }
 
   final double? kwh;
@@ -115,6 +114,5 @@ final class _Total {
 }
 
 String _two(int value) => '$value'.padLeft(2, '0');
-String _kwh(double? value) =>
-    value == null ? 'n.d.' : '${value.toStringAsFixed(2).replaceAll('.', ',')} kWh';
+String _kwh(double? value) => value == null ? 'n.d.' : '${value.toStringAsFixed(2).replaceAll('.', ',')} kWh';
 String _percent(double? ratio) => ratio == null ? 'n.d.' : '${(ratio * 100).round()}%';

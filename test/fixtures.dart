@@ -20,11 +20,7 @@ const loginPageHtml = '''
 ''';
 
 http.Response jsonResponse(Object? body, {int status = 200, Map<String, String> headers = const {}}) =>
-    http.Response(
-      jsonEncode(body),
-      status,
-      headers: {'content-type': 'application/json; charset=utf-8', ...headers},
-    );
+    http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json; charset=utf-8', ...headers});
 
 /// A report with the same value in every bucket, apart from the [unknown] ones.
 FoxReport foxReport({
@@ -36,9 +32,7 @@ FoxReport foxReport({
   double load = 0,
   Set<int> unknown = const {},
 }) {
-  List<double?> fill(double value) => [
-        for (var i = 0; i < length; i++) unknown.contains(i) ? null : value,
-      ];
+  List<double?> fill(double value) => [for (var i = 0; i < length; i++) unknown.contains(i) ? null : value];
   return FoxReport(
     gridImport: fill(gridImport),
     gridExport: fill(gridExport),

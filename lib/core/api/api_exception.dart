@@ -27,8 +27,7 @@ final class AuthApiException extends ApiException {
 }
 
 final class RateLimitApiException extends ApiException {
-  const RateLimitApiException(ApiService service)
-      : super(service, 'troppe richieste, riprova più tardi.');
+  const RateLimitApiException(ApiService service) : super(service, 'troppe richieste, riprova più tardi.');
 }
 
 /// The request never got an answer: offline, timeout, TLS failure.

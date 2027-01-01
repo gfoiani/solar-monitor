@@ -47,10 +47,11 @@ void main() {
 
   test('equal periods share one key and day, month and year differ', () {
     expect(Period.day(DateTime(2026, 1, 1, 5)), Period.day(DateTime(2026)));
-    expect(
-      {Period.day(DateTime(2026)).key, Period.month(DateTime(2026)).key, Period.year(DateTime(2026)).key},
-      hasLength(3),
-    );
+    expect({
+      Period.day(DateTime(2026)).key,
+      Period.month(DateTime(2026)).key,
+      Period.year(DateTime(2026)).key,
+    }, hasLength(3));
   });
 
   test('a week runs from Monday to Sunday, across months and years', () {

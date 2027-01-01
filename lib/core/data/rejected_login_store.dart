@@ -19,8 +19,7 @@ final class RejectedLoginStore implements RejectionMemory {
   /// For when the user confirms the credentials: the service has just accepted them.
   static Future<void> forget(KeyValueStore store) => store.write(_key, '');
 
-  String get _fingerprint =>
-      sha256.convert(utf8.encode(jsonEncode([_account.email, _account.password]))).toString();
+  String get _fingerprint => sha256.convert(utf8.encode(jsonEncode([_account.email, _account.password]))).toString();
 
   @override
   Future<bool> isRejected() async {

@@ -24,7 +24,8 @@ class SavingsTab extends ConsumerWidget {
     if (prices == null) {
       return MessageView(
         icon: Icons.euro,
-        message: 'Per calcolare il risparmio servono due prezzi, che trovi in bolletta: '
+        message:
+            'Per calcolare il risparmio servono due prezzi, che trovi in bolletta: '
             'quanto paghi l\'energia e quanto ti pagano quella che vendi.',
         actionLabel: 'Imposta i prezzi',
         onAction: () => addFirstPrice(context, ref),
@@ -49,10 +50,7 @@ class SavingsTab extends ConsumerWidget {
             children: [
               ...periodNotices(reading, energy, now),
               if (Savings.over(energy, prices) case final savings?)
-                _SavingsCard(
-                  savings: savings,
-                  prices: {for (final bucket in energy.buckets) prices.at(bucket.start)},
-                ),
+                _SavingsCard(savings: savings, prices: {for (final bucket in energy.buckets) prices.at(bucket.start)}),
             ],
           ),
         ),
@@ -85,20 +83,14 @@ class _SavingsCard extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              formatEuro(savings.total),
-              style: text.displayMedium?.copyWith(fontWeight: FontWeight.w600),
-            ),
+            child: Text(formatEuro(savings.total), style: text.displayMedium?.copyWith(fontWeight: FontWeight.w600)),
           ),
           const SizedBox(height: 12),
           _Line(label: 'Grazie ai pannelli', value: savings.fromPanels),
           _Line(label: 'Grazie alla batteria', value: savings.fromBattery),
           const Divider(height: 28),
           _Line(label: 'Senza impianto avresti speso', value: savings.costWithoutPlant),
-          _Line(
-            label: hasEarned ? 'Invece hai guadagnato' : 'Invece hai speso',
-            value: savings.actualCost.abs(),
-          ),
+          _Line(label: hasEarned ? 'Invece hai guadagnato' : 'Invece hai speso', value: savings.actualCost.abs()),
           const SizedBox(height: 12),
           Text(
             'È una stima sulla sola energia: $_priceNote. Non comprende le quote fisse della '
@@ -119,15 +111,15 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Row(
-            spacing: 12,
-            children: [
-              Expanded(child: Text(label)),
-              Text(formatEuro(value), style: const TextStyle(fontWeight: FontWeight.w600)),
-            ],
-          ),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        spacing: 12,
+        children: [
+          Expanded(child: Text(label)),
+          Text(formatEuro(value), style: const TextStyle(fontWeight: FontWeight.w600)),
+        ],
+      ),
+    ),
+  );
 }

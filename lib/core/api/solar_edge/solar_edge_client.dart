@@ -36,10 +36,10 @@ final class SolarEdgeClient implements SolarSource {
     required http.Client client,
     this._rejectionMemory,
     DateTime Function()? now,
-  })  : _siteId = _checkedSiteId(siteId),
-        _client = client,
-        _login = SolarEdgeLogin(email: email, password: password, client: client),
-        _now = now ?? DateTime.now;
+  }) : _siteId = _checkedSiteId(siteId),
+       _client = client,
+       _login = SolarEdgeLogin(email: email, password: password, client: client),
+       _now = now ?? DateTime.now;
 
   final String _siteId;
   final http.Client _client;

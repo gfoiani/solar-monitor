@@ -57,8 +57,7 @@ final class PeriodEnergy {
         if (start.isBefore(now)) _bucket(period, start, solar, fox),
     ];
     bool isKnown(EnergyBucket bucket) =>
-        (solar == null || bucket.production != null) &&
-        (fox == null || fox.isKnownAt(period.indexOf(bucket.start)));
+        (solar == null || bucket.production != null) && (fox == null || fox.isKnownAt(period.indexOf(bucket.start)));
 
     // While the period is going on, the services lag behind: the tail is late, not missing.
     final lastKnown = buckets.lastIndexWhere(isKnown);
@@ -111,11 +110,11 @@ final class PeriodEnergy {
 
   /// One flow at a time: in consumption, a missing purchase and a missing sale cancel out.
   static double _largestShortfall(EnergySummary whole, EnergySummary sum) => [
-        whole.gridImport - sum.gridImport,
-        whole.gridExport - sum.gridExport,
-        whole.batteryCharge - sum.batteryCharge,
-        whole.batteryDischarge - sum.batteryDischarge,
-      ].fold(0, max);
+    whole.gridImport - sum.gridImport,
+    whole.gridExport - sum.gridExport,
+    whole.batteryCharge - sum.batteryCharge,
+    whole.batteryDischarge - sum.batteryDischarge,
+  ].fold(0, max);
 
   static EnergyBucket _bucket(Period period, DateTime start, List<SiteEnergyReading>? solar, FoxReport? fox) {
     final production = solar == null ? null : sumAt(period, start, solar, (r) => r.production);
@@ -128,28 +127,22 @@ final class PeriodEnergy {
 
   /// Joins one production with the FoxESS flows at [index]. Null when any is unknown.
   static EnergySlot? slotAt(double? production, FoxReport fox, int index) => switch ((
-        production,
-        fox.gridImport[index],
-        fox.gridExport[index],
-        fox.batteryCharge[index],
-        fox.batteryDischarge[index],
-      )) {
-        (
-          final production?,
-          final gridImport?,
-          final gridExport?,
-          final batteryCharge?,
-          final batteryDischarge?,
-        ) =>
-          EnergySlot(
-            production: production,
-            gridImport: gridImport,
-            gridExport: gridExport,
-            batteryCharge: batteryCharge,
-            batteryDischarge: batteryDischarge,
-          ),
-        _ => null,
-      };
+    production,
+    fox.gridImport[index],
+    fox.gridExport[index],
+    fox.batteryCharge[index],
+    fox.batteryDischarge[index],
+  )) {
+    (final production?, final gridImport?, final gridExport?, final batteryCharge?, final batteryDischarge?) =>
+      EnergySlot(
+        production: production,
+        gridImport: gridImport,
+        gridExport: gridExport,
+        batteryCharge: batteryCharge,
+        batteryDischarge: batteryDischarge,
+      ),
+    _ => null,
+  };
 }
 
 /// One SolarEdge value for one bucket, or null if it was not reported. An hour has two

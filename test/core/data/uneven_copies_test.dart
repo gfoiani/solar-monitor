@@ -40,8 +40,7 @@ void main() {
     );
   }
 
-  EnergyBucket bucketOf(PeriodEnergy energy, DateTime start) =>
-      energy.buckets.firstWhere((b) => b.start == start);
+  EnergyBucket bucketOf(PeriodEnergy energy, DateTime start) => energy.buckets.firstWhere((b) => b.start == start);
 
   for (final period in [month, Period.week(DateTime(2026, 7, 10))]) {
     test('a day half saved by FoxESS is unknown in a ${period.kind.name}', () async {

@@ -37,30 +37,30 @@ class PeriodView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PeriodLoader(
-        period: period,
-        builder: (reading, energy, now) {
-          final summary = energy.summary;
-          final onChanged = this.onChanged;
-          final content = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              ...periodNotices(reading, energy, now),
-              _Totals(title: title, energy: energy),
-              if (energy.production != null) _ChartCard(energy: energy, canSwipe: onChanged != null),
-              if (summary != null) ...[_UseCard(summary: summary), _ProductionCard(summary: summary)],
-            ],
-          );
-          if (onChanged == null) return content;
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            // The arrows do the same for screen readers.
-            excludeFromSemantics: true,
-            onHorizontalDragEnd: (details) => _swipe(details, now, onChanged),
-            child: content,
-          );
-        },
+    period: period,
+    builder: (reading, energy, now) {
+      final summary = energy.summary;
+      final onChanged = this.onChanged;
+      final content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          ...periodNotices(reading, energy, now),
+          _Totals(title: title, energy: energy),
+          if (energy.production != null) _ChartCard(energy: energy, canSwipe: onChanged != null),
+          if (summary != null) ...[_UseCard(summary: summary), _ProductionCard(summary: summary)],
+        ],
       );
+      if (onChanged == null) return content;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        // The arrows do the same for screen readers.
+        excludeFromSemantics: true,
+        onHorizontalDragEnd: (details) => _swipe(details, now, onChanged),
+        child: content,
+      );
+    },
+  );
 }
 
 class _ChartCard extends StatelessWidget {
@@ -71,24 +71,24 @@ class _ChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SectionCard(
-        title: 'Andamento',
-        child: Column(
-          children: [
-            EnergyChart(energy: energy),
-            if (canSwipe) ...[
-              const SizedBox(height: 6),
-              ExcludeSemantics(
-                child: Text(
-                  'Scorri di lato per cambiare periodo',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            ],
-            _NumbersTable(energy: energy),
-          ],
-        ),
-      );
+    title: 'Andamento',
+    child: Column(
+      children: [
+        EnergyChart(energy: energy),
+        if (canSwipe) ...[
+          const SizedBox(height: 6),
+          ExcludeSemantics(
+            child: Text(
+              'Scorri di lato per cambiare periodo',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+        _NumbersTable(energy: energy),
+      ],
+    ),
+  );
 }
 
 class _Totals extends StatelessWidget {
@@ -167,10 +167,7 @@ class _ProductionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Headline(
-            value: formatPercent(summary.selfConsumptionRatio),
-            text: 'è rimasta in casa (autoconsumo)',
-          ),
+          _Headline(value: formatPercent(summary.selfConsumptionRatio), text: 'è rimasta in casa (autoconsumo)'),
           ShareBar(
             parts: [
               SharePart(label: 'Usata subito', kwh: summary.usedDirectly, color: colors.sun),
@@ -192,21 +189,18 @@ class _Headline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 10,
-            children: [
-              Text(
-                value,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              Text(text),
-            ],
-          ),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 10,
+        children: [
+          Text(value, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600)),
+          Text(text),
+        ],
+      ),
+    ),
+  );
 }
 
 class _NumbersTable extends StatelessWidget {
@@ -216,26 +210,26 @@ class _NumbersTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExpansionTile(
-        title: const Text('Vedi i numeri'),
-        tilePadding: EdgeInsets.zero,
-        shape: const Border(),
+    title: const Text('Vedi i numeri'),
+    tilePadding: EdgeInsets.zero,
+    shape: const Border(),
+    children: [
+      Table(
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
         children: [
-          Table(
-            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-            children: [
-              const TableRow(children: [_Cell(''), _Cell('Prodotta', isNumber: true), _Cell('Consumata', isNumber: true)]),
-              for (final bucket in energy.buckets)
-                TableRow(
-                  children: [
-                    _Cell(formatBucket(energy.period.kind, bucket.start)),
-                    _Cell(formatKwh(bucket.production), isNumber: true, name: 'Prodotta'),
-                    _Cell(formatKwh(bucket.slot?.consumption), isNumber: true, name: 'Consumata'),
-                  ],
-                ),
-            ],
-          ),
+          const TableRow(children: [_Cell(''), _Cell('Prodotta', isNumber: true), _Cell('Consumata', isNumber: true)]),
+          for (final bucket in energy.buckets)
+            TableRow(
+              children: [
+                _Cell(formatBucket(energy.period.kind, bucket.start)),
+                _Cell(formatKwh(bucket.production), isNumber: true, name: 'Prodotta'),
+                _Cell(formatKwh(bucket.slot?.consumption), isNumber: true, name: 'Consumata'),
+              ],
+            ),
         ],
-      );
+      ),
+    ],
+  );
 }
 
 class _Cell extends StatelessWidget {
@@ -249,11 +243,11 @@ class _Cell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Text(
-          text,
-          textAlign: isNumber ? TextAlign.end : TextAlign.start,
-          semanticsLabel: name == null ? null : '$name $text',
-        ),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Text(
+      text,
+      textAlign: isNumber ? TextAlign.end : TextAlign.start,
+      semanticsLabel: name == null ? null : '$name $text',
+    ),
+  );
 }

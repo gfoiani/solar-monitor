@@ -11,15 +11,14 @@ final class CookieStore {
 
   CookieStore withResponse(Uri url, List<String> setCookieHeaders) {
     final received = setCookieHeaders.map((h) => _Cookie.parse(h, url)).nonNulls;
-    return CookieStore(List.unmodifiable(
-      received.fold<List<_Cookie>>(
-        _cookies,
-        (kept, cookie) => [
-          ...kept.where((c) => !c.isSameAs(cookie)),
-          if (!cookie.isExpired) cookie,
-        ],
+    return CookieStore(
+      List.unmodifiable(
+        received.fold<List<_Cookie>>(
+          _cookies,
+          (kept, cookie) => [...kept.where((c) => !c.isSameAs(cookie)), if (!cookie.isExpired) cookie],
+        ),
       ),
-    ));
+    );
   }
 
   String? headerFor(Uri url) {
@@ -53,9 +52,7 @@ final class _Cookie {
     final (name, value) = _split(parts.first);
     if (name.isEmpty || value == null) return null;
 
-    final attributes = {
-      for (final (key, attribute) in parts.skip(1).map(_split)) key.toLowerCase(): attribute ?? '',
-    };
+    final attributes = {for (final (key, attribute) in parts.skip(1).map(_split)) key.toLowerCase(): attribute ?? ''};
     final declared = (attributes['domain'] ?? '').toLowerCase().replaceFirst(RegExp(r'^\.'), '');
     if (declared.isNotEmpty && !_isWithin(url.host, declared)) return null;
 
@@ -82,9 +79,7 @@ final class _Cookie {
 
   static (String, String?) _split(String part) {
     final index = part.indexOf('=');
-    return index < 0
-        ? (part, null)
-        : (part.substring(0, index).trim(), part.substring(index + 1).trim());
+    return index < 0 ? (part, null) : (part.substring(0, index).trim(), part.substring(index + 1).trim());
   }
 
   static bool _isExpired(Map<String, String> attributes) {

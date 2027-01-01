@@ -21,10 +21,7 @@ LiveFlow liveFlowOf(LiveReading? reading, DateTime now) {
 /// Why some live values are missing, one sentence for each service.
 List<String> liveProblems(LiveReading? reading, DateTime now) => reading == null
     ? const []
-    : [
-        ..._problem(ApiService.solarEdge, reading.solar, now),
-        ..._problem(ApiService.foxEss, reading.fox, now),
-      ];
+    : [..._problem(ApiService.solarEdge, reading.solar, now), ..._problem(ApiService.foxEss, reading.fox, now)];
 
 Iterable<String> _problem(ApiService service, SourceReading<Object> source, DateTime now) sync* {
   final savedAt = source.savedAt;

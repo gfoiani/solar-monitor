@@ -82,7 +82,10 @@ Future<_Fox?> _foxEss(Map<String, String> env, http.Client client) async {
   final fox = FoxEssClient(apiKey: apiKey, client: client);
   final serial = await _chooseDevice(fox, env['FOXESS_DEVICE_SN'] ?? '');
   if (serial == null) return null;
-  return (device: FoxEssDevice(fox, serial), secondMeter: (day) => fox.powerSamples(serial, 'meterPower2', day));
+  return (
+    device: FoxEssDevice(fox, serial),
+    secondMeter: (DateTime day) => fox.powerSamples(serial, 'meterPower2', day),
+  );
 }
 
 Future<String?> _chooseDevice(FoxEssClient fox, String configured) async {
@@ -92,9 +95,11 @@ Future<String?> _chooseDevice(FoxEssClient fox, String configured) async {
     stdout.writeln('FoxESS: trovato ${devices.single.model}.');
     return devices.single.serial;
   }
-  stdout.writeln(devices.isEmpty
-      ? 'FoxESS: nessun inverter in questo account.'
-      : 'FoxESS: più inverter, scegline uno in FOXESS_DEVICE_SN:');
+  stdout.writeln(
+    devices.isEmpty
+        ? 'FoxESS: nessun inverter in questo account.'
+        : 'FoxESS: più inverter, scegline uno in FOXESS_DEVICE_SN:',
+  );
   for (final device in devices) {
     stdout.writeln('  ${device.serial}  ${device.model}  batteria: ${device.hasBattery ? 'sì' : 'no'}');
   }

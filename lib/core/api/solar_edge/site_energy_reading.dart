@@ -2,13 +2,7 @@ import '../../energy/daylight.dart';
 
 /// What SolarEdge measured in one hour, day or month, in kWh. Null means "not reported", never zero.
 final class SiteEnergyReading {
-  const SiteEnergyReading({
-    required this.start,
-    this.production,
-    this.consumption,
-    this.gridImport,
-    this.gridExport,
-  });
+  const SiteEnergyReading({required this.start, this.production, this.consumption, this.gridImport, this.gridExport});
 
   /// Reads one measurement of the dashboard: watt-hours or, for an hour, its mean watts,
   /// which are the same number. Returns null when the entry has no usable time.
@@ -26,13 +20,16 @@ final class SiteEnergyReading {
 
   /// Reads back what [toJson] wrote.
   static List<SiteEnergyReading> listFromJson(List<Map<String, dynamic>> json) => List.unmodifiable([
-        for (final item in json)
-          if (DateTime.tryParse('${item['start']}') case final start?)
-            SiteEnergyReading(start: start, production: switch (item['production']) {
-              final num kwh => kwh.toDouble(),
-              _ => null,
-            }),
-      ]);
+    for (final item in json)
+      if (DateTime.tryParse('${item['start']}') case final start?)
+        SiteEnergyReading(
+          start: start,
+          production: switch (item['production']) {
+            final num kwh => kwh.toDouble(),
+            _ => null,
+          },
+        ),
+  ]);
 
   /// At night the inverter sleeps and reports nothing: that is a known zero, not a gap.
   SiteEnergyReading get withSleepAsZero => production != null || !isDarkHour(start)
@@ -58,7 +55,6 @@ final class SiteEnergyReading {
   static double? _kwh(Object? watts) => watts is num ? watts / 1000 : null;
 
   /// Drops the offset, which is the plant's own, to keep its wall-clock time.
-  static DateTime? _wallClock(Object? raw) => raw is String
-      ? DateTime.tryParse(raw.replaceFirst(RegExp(r'(Z|[+-]\d{2}:?\d{2})$'), ''))
-      : null;
+  static DateTime? _wallClock(Object? raw) =>
+      raw is String ? DateTime.tryParse(raw.replaceFirst(RegExp(r'(Z|[+-]\d{2}:?\d{2})$'), '')) : null;
 }

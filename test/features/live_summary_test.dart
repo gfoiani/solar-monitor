@@ -3,13 +3,7 @@ import 'package:solar_monitor/core/energy/live_flow.dart';
 import 'package:solar_monitor/features/today/live_summary.dart';
 
 LiveFlow _flow({double sun = 0, double bought = 0, double sold = 0, double charge = 0, double discharge = 0}) =>
-    LiveFlow(
-      production: sun,
-      gridImport: bought,
-      gridExport: sold,
-      batteryCharge: charge,
-      batteryDischarge: discharge,
-    );
+    LiveFlow(production: sun, gridImport: bought, gridExport: sold, batteryCharge: charge, batteryDischarge: discharge);
 
 void main() {
   test('describes each situation in one sentence', () {

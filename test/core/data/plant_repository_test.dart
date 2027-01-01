@@ -36,7 +36,8 @@ class FakeSolar implements SolarSource {
     await delay;
     return [
       for (final (i, b) in period.buckets.indexed)
-        SiteEnergyReading(start: b, 
+        SiteEnergyReading(
+          start: b,
           production: unknown.contains(i) || withoutTotals && period.kind == PeriodKind.month ? null : value,
         ),
     ];
@@ -85,13 +86,13 @@ void main() {
   final day = Period.day(DateTime(2026, 7, 1));
 
   CloudPlantRepository repository({String solarId = '1', bool withFox = true}) => CloudPlantRepository(
-        solar: solar,
-        solarId: solarId,
-        battery: withFox ? fox : null,
-        batteryId: 'SN1',
-        store: store,
-        now: () => now,
-      );
+    solar: solar,
+    solarId: solarId,
+    battery: withFox ? fox : null,
+    batteryId: 'SN1',
+    store: store,
+    now: () => now,
+  );
 
   setUp(() {
     solar = FakeSolar();
@@ -443,5 +444,4 @@ void main() {
 
     expect((await repository().period(day)).total?.slot, isNull);
   });
-
 }

@@ -2,7 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 /// One number with its name. The color sits on the icon, never on the text.
 class StatTile extends StatelessWidget {
-  const StatTile({super.key, required this.label, required this.value, required this.icon, required this.color, this.note});
+  const StatTile({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+    this.note,
+  });
 
   final String label;
   final String value;
@@ -23,7 +30,9 @@ class StatTile extends StatelessWidget {
             spacing: 6,
             children: [
               Icon(icon, size: 20, color: color),
-              Flexible(child: Text(label, style: text.bodyMedium?.copyWith(color: muted))),
+              Flexible(
+                child: Text(label, style: text.bodyMedium?.copyWith(color: muted)),
+              ),
             ],
           ),
           const SizedBox(height: 4),
@@ -47,17 +56,17 @@ class TileGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        spacing: 18,
-        children: [
-          for (var i = 0; i < tiles.length; i += 2)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 16,
-              children: [
-                Expanded(child: tiles[i]),
-                if (i + 1 < tiles.length) Expanded(child: tiles[i + 1]),
-              ],
-            ),
-        ],
-      );
+    spacing: 18,
+    children: [
+      for (var i = 0; i < tiles.length; i += 2)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 16,
+          children: [
+            Expanded(child: tiles[i]),
+            if (i + 1 < tiles.length) Expanded(child: tiles[i + 1]),
+          ],
+        ),
+    ],
+  );
 }

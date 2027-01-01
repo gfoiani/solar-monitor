@@ -12,28 +12,27 @@ Future<void> _pump(
   double? bought,
   double textScale = 1,
   Size size = const Size(400, 2400),
-}) =>
-    pumpApp(
-      tester,
-      settings: bothAccounts,
-      textScale: textScale,
-      size: size,
-      repository: FakePlantRepository(
-        onPeriod: (period) => PeriodReading(
-          solar: const SourceReading(value: []),
-          fox: SourceReading(value: foxReport(length: period.length)),
-        ),
-        liveReading: LiveReading(
-          solar: SourceReading(value: sun, savedAt: testNow),
-          fox: SourceReading(
-            savedAt: testNow,
-            value: bought == null
-                ? null
-                : FoxLive(gridImport: bought, gridExport: 0, batteryCharge: 0, batteryDischarge: 0, batteryLevel: 50),
-          ),
-        ),
+}) => pumpApp(
+  tester,
+  settings: bothAccounts,
+  textScale: textScale,
+  size: size,
+  repository: FakePlantRepository(
+    onPeriod: (period) => PeriodReading(
+      solar: const SourceReading(value: []),
+      fox: SourceReading(value: foxReport(length: period.length)),
+    ),
+    liveReading: LiveReading(
+      solar: SourceReading(value: sun, savedAt: testNow),
+      fox: SourceReading(
+        savedAt: testNow,
+        value: bought == null
+            ? null
+            : FoxLive(gridImport: bought, gridExport: 0, batteryCharge: 0, batteryDischarge: 0, batteryLevel: 50),
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
   testWidgets('by day, with enough sun, it shows production and self-consumption', (tester) async {

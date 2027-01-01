@@ -14,11 +14,11 @@ class PeriodPicker extends ConsumerWidget {
   final PeriodNotifier notifier;
 
   static String _name(PeriodKind kind) => switch (kind) {
-        PeriodKind.day => 'Giorno',
-        PeriodKind.week => 'Settimana',
-        PeriodKind.month => 'Mese',
-        PeriodKind.year => 'Anno',
-      };
+    PeriodKind.day => 'Giorno',
+    PeriodKind.week => 'Settimana',
+    PeriodKind.month => 'Mese',
+    PeriodKind.year => 'Anno',
+  };
 
   /// Any day will do: it opens the period that holds it.
   Future<void> _pickDate(BuildContext context, DateTime now) async {
@@ -45,7 +45,10 @@ class PeriodPicker extends ConsumerWidget {
           style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6))),
           segments: [
             for (final kind in kinds)
-              ButtonSegment(value: kind, label: FittedBox(fit: BoxFit.scaleDown, child: Text(_name(kind)))),
+              ButtonSegment(
+                value: kind,
+                label: FittedBox(fit: BoxFit.scaleDown, child: Text(_name(kind))),
+              ),
           ],
           selected: {period.kind},
           onSelectionChanged: (kinds) => notifier.changeKind(kinds.single),

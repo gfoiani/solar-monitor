@@ -19,13 +19,7 @@ FoxEssClient _client(
   Future<http.Response> Function(http.Request) handler, {
   DateTime Function()? now,
   Future<void> Function(Duration)? sleep,
-}) =>
-    FoxEssClient(
-      apiKey: _key,
-      client: MockClient(handler),
-      now: now,
-      sleep: sleep ?? (_) async {},
-    );
+}) => FoxEssClient(apiKey: _key, client: MockClient(handler), now: now, sleep: sleep ?? (_) async {});
 
 Matcher _throws<T extends ApiException>() =>
     throwsA(isA<T>().having((e) => e.toString(), 'text', isNot(contains(_key))));
@@ -50,11 +44,13 @@ void main() {
   });
 
   test('lists the inverters', () async {
-    final devices = await _client((_) async => _ok({
-          'data': [
-            {'deviceSN': 'SN1', 'stationName': 'Casa', 'deviceType': 'AC1-5.0', 'hasPV': false, 'hasBattery': true},
-          ],
-        })).devices();
+    final devices = await _client(
+      (_) async => _ok({
+        'data': [
+          {'deviceSN': 'SN1', 'stationName': 'Casa', 'deviceType': 'AC1-5.0', 'hasPV': false, 'hasBattery': true},
+        ],
+      }),
+    ).devices();
 
     expect(devices.single.serial, 'SN1');
     expect(devices.single.model, 'AC1-5.0');
@@ -67,7 +63,11 @@ void main() {
     final report = await _client((r) async {
       body = jsonDecode(r.body) as Map<String, dynamic>;
       return _ok([
-        {'variable': 'gridConsumption', 'unit': 'kWh', 'values': [0.5, null, 0.25]},
+        {
+          'variable': 'gridConsumption',
+          'unit': 'kWh',
+          'values': [0.5, null, 0.25],
+        },
         {'variable': 'feedin', 'unit': 'kWh', 'values': List.filled(24, 0)},
         {'variable': 'loads', 'unit': 'kWh', 'values': List.filled(24, 0.1)},
       ]);
@@ -157,9 +157,11 @@ void main() {
   });
 
   test('returns no samples for a variable the inverter does not have', () async {
-    final samples = await _client((_) async => _ok([
-          {'deviceSN': 'SN1', 'datas': <Object>[]},
-        ])).powerSamples('SN1', 'meterPower2', _day);
+    final samples = await _client(
+      (_) async => _ok([
+        {'deviceSN': 'SN1', 'datas': <Object>[]},
+      ]),
+    ).powerSamples('SN1', 'meterPower2', _day);
 
     expect(samples, isEmpty);
   });
@@ -188,11 +190,7 @@ void main() {
   test('spaces out parallel calls to the same endpoint', () async {
     final waits = <Duration>[];
     final now = DateTime(2027);
-    final client = _client(
-      (_) async => _ok({'data': <Object>[]}),
-      now: () => now,
-      sleep: (d) async => waits.add(d),
-    );
+    final client = _client((_) async => _ok({'data': <Object>[]}), now: () => now, sleep: (d) async => waits.add(d));
 
     await Future.wait([client.devices(), client.devices(), client.devices()]);
 
@@ -227,10 +225,7 @@ void main() {
   });
 
   test('has no weekly report to ask for', () {
-    expect(
-      () => _client((_) async => _ok(<Object>[])).report('SN1', Period.week(_day)),
-      throwsArgumentError,
-    );
+    expect(() => _client((_) async => _ok(<Object>[])).report('SN1', Period.week(_day)), throwsArgumentError);
   });
 
   test('adds up the capacity of the battery modules, signing the path alone', () async {

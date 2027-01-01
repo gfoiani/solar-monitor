@@ -53,8 +53,7 @@ class SettingsNotifier extends AsyncNotifier<AppSettings?> {
     state = AsyncData(settings);
   }
 
-  Future<void> savePrices(PriceList? prices) async =>
-      save((state.value ?? const AppSettings()).withPrices(prices));
+  Future<void> savePrices(PriceList? prices) async => save((state.value ?? const AppSettings()).withPrices(prices));
 
   /// See `AccountActions.deleteEverything`, which also forgets the readings.
   Future<void> clear() async {
@@ -126,9 +125,7 @@ void _refreshEvery(Ref ref, Duration interval) {
 final historyPeriodProvider = NotifierProvider<PeriodNotifier, Period>(
   () => PeriodNotifier(PeriodKind.day, startsYesterday: true),
 );
-final savingsPeriodProvider = NotifierProvider<PeriodNotifier, Period>(
-  () => PeriodNotifier(PeriodKind.month),
-);
+final savingsPeriodProvider = NotifierProvider<PeriodNotifier, Period>(() => PeriodNotifier(PeriodKind.month));
 
 /// The period on screen, and the [date] it was chosen for. Without the date, a month seen by
 /// week and then by month again could become the month before.

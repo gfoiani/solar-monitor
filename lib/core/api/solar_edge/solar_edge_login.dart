@@ -49,11 +49,7 @@ final class SolarEdgeSession {
 /// Signs in the way the SolarEdge website does. This is not an official API: the flow
 /// follows github.com/Solarlibs/solaredge-web (Apache-2.0).
 final class SolarEdgeLogin {
-  const SolarEdgeLogin({
-    required this._email,
-    required this._password,
-    required this._client,
-  });
+  const SolarEdgeLogin({required this._email, required this._password, required this._client});
 
   final String _email;
   final String _password;
@@ -83,17 +79,14 @@ final class SolarEdgeLogin {
     final form = LoginForm.parse(page.body, pageUrl: page.url);
     if (form == null || form.action.host != _loginHost) throw _unexpectedPage;
 
-    final request = http.Request('POST', form.action)
-      ..bodyFields = form.fill(username: _email, password: _password);
+    final request = http.Request('POST', form.action)..bodyFields = form.fill(username: _email, password: _password);
     onPasswordSent();
     final result = await _follow(request, page.cookies, acceptsRejection: true);
     if (result.code != null) return result;
 
     // Showing the same form again, with status 400, is how the page says that the
     // credentials are wrong. A bare refusal is not: a filter in front of the site does that.
-    throw LoginForm.parse(result.body, pageUrl: result.url) == null
-        ? _unexpectedPage
-        : _wrongCredentials;
+    throw LoginForm.parse(result.body, pageUrl: result.url) == null ? _unexpectedPage : _wrongCredentials;
   }
 
   Future<SolarEdgeSession> _openSession({

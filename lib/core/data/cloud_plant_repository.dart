@@ -48,10 +48,10 @@ final class CloudPlantRepository implements PlantRepository {
 
   @override
   Future<PeriodReading> period(Period period) => switch (period.kind) {
-        PeriodKind.day => _day(period),
-        PeriodKind.week => _week(period),
-        PeriodKind.month || PeriodKind.year => _wholePeriod(period),
-      };
+    PeriodKind.day => _day(period),
+    PeriodKind.week => _week(period),
+    PeriodKind.month || PeriodKind.year => _wholePeriod(period),
+  };
 
   Future<PeriodReading> _day(Period day) async {
     final month = Period.month(day.start);
@@ -62,7 +62,8 @@ final class CloudPlantRepository implements PlantRepository {
   static DayTotal _totalOf(Period day, PeriodReading hours, Period month, PeriodReading days) {
     final solar = _settledValue(days.solar, day);
     final fox = _settledValue(days.fox, day);
-    final production = (solar == null ? null : sumAt(month, day.start, solar, (r) => r.production)) ??
+    final production =
+        (solar == null ? null : sumAt(month, day.start, solar, (r) => r.production)) ??
         _sumOfHours(day, hours.solar.value);
     return DayTotal(
       production: production,
@@ -151,7 +152,11 @@ final class CloudPlantRepository implements PlantRepository {
     try {
       final capacity = await battery.capacityKwh();
       final now = _now();
-      if (capacity != null && !_isClosed) await _save(key, now, [{'kwh': capacity}]);
+      if (capacity != null && !_isClosed) {
+        await _save(key, now, [
+          {'kwh': capacity},
+        ]);
+      }
       return SourceReading(value: capacity ?? saved?.value, savedAt: now);
     } on ApiException catch (e) {
       return SourceReading(value: saved?.value, savedAt: saved?.savedAt, error: e);
@@ -234,9 +239,9 @@ final class CloudPlantRepository implements PlantRepository {
     try {
       return switch (jsonDecode(raw)) {
         {'savedAt': final String savedAt, 'data': final List<dynamic> data} => SourceReading(
-            value: decode(data.whereType<Map<String, dynamic>>().toList()),
-            savedAt: DateTime.parse(savedAt),
-          ),
+          value: decode(data.whereType<Map<String, dynamic>>().toList()),
+          savedAt: DateTime.parse(savedAt),
+        ),
         _ => null,
       };
     } on FormatException {

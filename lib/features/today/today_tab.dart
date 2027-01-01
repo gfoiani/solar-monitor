@@ -22,7 +22,10 @@ class TodayTab extends ConsumerWidget {
         ref.invalidate(periodProvider(today));
         await ref.read(periodProvider(today).future);
       },
-      children: [const LiveCard(), PeriodView(period: today, title: 'Oggi finora')],
+      children: [
+        const LiveCard(),
+        PeriodView(period: today, title: 'Oggi finora'),
+      ],
     );
   }
 }

@@ -21,26 +21,22 @@ class LiveBadges extends StatelessWidget {
     final colors = EnergyColors.of(context);
     final badges = [
       switch (panelsOf(flow)) {
-        PanelsState.producing => _Badge(
-            label: 'Pannelli in produzione',
-            icon: Icons.wb_sunny,
-            colors: [colors.sun],
-          ),
+        PanelsState.producing => _Badge(label: 'Pannelli in produzione', icon: Icons.wb_sunny, colors: [colors.sun]),
         PanelsState.idle => const _Badge(label: 'Pannelli fermi', icon: Icons.wb_sunny_outlined),
         null => null,
       },
       switch (supplyOf(flow)) {
         SupplyState.own => _Badge(label: 'Autoconsumo', icon: Icons.eco, colors: [colors.battery]),
         SupplyState.mixed => _Badge(
-            label: 'Autoconsumo e rete',
-            icon: Icons.electrical_services,
-            colors: [colors.battery, colors.grid],
-          ),
+          label: 'Autoconsumo e rete',
+          icon: Icons.electrical_services,
+          colors: [colors.battery, colors.grid],
+        ),
         SupplyState.grid => _Badge(
-            label: 'Prelievo dalla rete',
-            icon: Icons.electrical_services,
-            colors: [colors.grid],
-          ),
+          label: 'Prelievo dalla rete',
+          icon: Icons.electrical_services,
+          colors: [colors.grid],
+        ),
         null => null,
       },
     ].nonNulls.toList();
@@ -74,19 +70,15 @@ class _Badge extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: isOff ? Border.all(color: scheme.outline, width: 2) : null,
-            gradient: isOff
-                ? null
-                : LinearGradient(colors: [colors.first, colors.last], stops: const [0.5, 0.5]),
+            gradient: isOff ? null : LinearGradient(colors: [colors.first, colors.last], stops: const [0.5, 0.5]),
           ),
           child: Icon(icon, size: 30, color: isOff ? scheme.onSurfaceVariant : _ink),
         ),
         Expanded(
           child: Text(
             label,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: isOff ? scheme.onSurfaceVariant : null,
-                ),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w600, color: isOff ? scheme.onSurfaceVariant : null),
           ),
         ),
       ],

@@ -16,11 +16,11 @@ void main() {
 
   /// Every step makes 2 kWh and sells 1: the house uses 1.
   PeriodEnergy energyOf(Period period) => PeriodEnergy.merge(
-        period,
-        solar: [for (final b in period.buckets) SiteEnergyReading(start: b, production: 2)],
-        fox: foxReport(length: period.length, gridExport: 1),
-        now: DateTime(2028, 6),
-      );
+    period,
+    solar: [for (final b in period.buckets) SiteEnergyReading(start: b, production: 2)],
+    fox: foxReport(length: period.length, gridExport: 1),
+    now: DateTime(2028, 6),
+  );
 
   group('PriceList', () {
     test('a new price holds from its month on, and the earlier months keep the old one', () {
@@ -83,10 +83,12 @@ void main() {
       final list = PriceList.single(_old).withEntry(PriceEntry(from: DateTime(2026, 7), prices: _new));
       final year = Period.year(DateTime(2026));
       // The same energy, read by day and by month.
-      final byMonth = year.buckets.map((m) {
-        final month = Period.month(m);
-        return Savings.over(energyOf(month), list)!.total;
-      }).reduce((a, b) => a + b);
+      final byMonth = year.buckets
+          .map((m) {
+            final month = Period.month(m);
+            return Savings.over(energyOf(month), list)!.total;
+          })
+          .reduce((a, b) => a + b);
 
       expect(byMonth, closeTo(181 * 0.25 + 184 * 0.40, 1e-9));
     });

@@ -31,9 +31,9 @@ final class FoxEssClient {
     required this._client,
     DateTime Function()? now,
     Future<void> Function(Duration)? sleep,
-  })  : _apiKey = _checkedKey(apiKey),
-        _now = now ?? DateTime.now,
-        _sleep = sleep ?? Future<void>.delayed;
+  }) : _apiKey = _checkedKey(apiKey),
+       _now = now ?? DateTime.now,
+       _sleep = sleep ?? Future<void>.delayed;
 
   final String _apiKey;
   final http.Client _client;
@@ -142,8 +142,17 @@ final class FoxEssClient {
   }
 
   // The raw string is deliberate: FoxESS signs the characters \r\n, not a line break.
-  String _sign(String path, String timestamp) =>
-      md5.convert(utf8.encode('$path' r'\r\n' '$_apiKey' r'\r\n' '$timestamp')).toString();
+  String _sign(String path, String timestamp) => md5
+      .convert(
+        utf8.encode(
+          '$path'
+          r'\r\n'
+          '$_apiKey'
+          r'\r\n'
+          '$timestamp',
+        ),
+      )
+      .toString();
 
   static bool _isPositive(Object? value) => value is num && value > 0;
 

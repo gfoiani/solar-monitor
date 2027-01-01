@@ -110,19 +110,20 @@ class _EnergyChartState extends State<EnergyChart> {
     final kind = energy.period.kind;
     final starts = energy.period.buckets;
     final byStart = {for (final bucket in energy.buckets) bucket.start: bucket};
-    final labelStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        );
-    final step = _axisStep([
-      for (final bucket in energy.buckets) ...[bucket.production ?? 0, bucket.slot?.consumption ?? 0],
-    ].fold(0.0, max));
+    final labelStyle = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final step = _axisStep(
+      [
+        for (final bucket in energy.buckets) ...[bucket.production ?? 0, bucket.slot?.consumption ?? 0],
+      ].fold(0.0, max),
+    );
 
     BarChartRodData rod(DateTime start, double? value, Color color) => BarChartRodData(
-          toY: value ?? 0,
-          color: _touched == null || _touched == start ? color : color.withValues(alpha: _fadedAlpha),
-          width: barWidth,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(min(4, barWidth / 2))),
-        );
+      toY: value ?? 0,
+      color: _touched == null || _touched == start ? color : color.withValues(alpha: _fadedAlpha),
+      width: barWidth,
+      borderRadius: BorderRadius.vertical(top: Radius.circular(min(4, barWidth / 2))),
+    );
 
     return BarChartData(
       maxY: step * _axisSteps,
@@ -184,10 +185,10 @@ class _EnergyChartState extends State<EnergyChart> {
   }
 
   static bool _isLabelled(PeriodKind kind, DateTime start) => switch (kind) {
-        PeriodKind.day => start.hour % 6 == 0,
-        PeriodKind.month => start.day == 1 || start.day % 5 == 0 && start.day < 30,
-        PeriodKind.week || PeriodKind.year => true,
-      };
+    PeriodKind.day => start.hour % 6 == 0,
+    PeriodKind.month => start.day == 1 || start.day % 5 == 0 && start.day < 30,
+    PeriodKind.week || PeriodKind.year => true,
+  };
 }
 
 const _axisSteps = 4;
@@ -208,8 +209,11 @@ class _SeriesName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 6,
-        children: [LegendDot(color: color), Flexible(child: Text('$name (kWh)'))],
-      );
+    mainAxisSize: MainAxisSize.min,
+    spacing: 6,
+    children: [
+      LegendDot(color: color),
+      Flexible(child: Text('$name (kWh)')),
+    ],
+  );
 }

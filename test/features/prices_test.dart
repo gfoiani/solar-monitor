@@ -17,12 +17,15 @@ AppSettings _with(PriceList prices) =>
 
 /// Every step makes 2 kWh and sells 1: the house uses 1.
 PeriodReading _reading(Period period) => PeriodReading(
-      solar: SourceReading(
-        savedAt: testNow,
-        value: [for (final b in period.buckets) SiteEnergyReading(start: b, production: 2)],
-      ),
-      fox: SourceReading(savedAt: testNow, value: foxReport(length: period.length, gridExport: 1)),
-    );
+  solar: SourceReading(
+    savedAt: testNow,
+    value: [for (final b in period.buckets) SiteEnergyReading(start: b, production: 2)],
+  ),
+  fox: SourceReading(
+    savedAt: testNow,
+    value: foxReport(length: period.length, gridExport: 1),
+  ),
+);
 
 Finder _field(String label) => find.widgetWithText(TextFormField, label);
 
@@ -112,9 +115,8 @@ void main() {
     final store = await pumpApp(
       tester,
       settings: _with(
-        PriceList.single(_old).withEntry(
-          PriceEntry(from: DateTime(2026, 7), prices: const EnergyPrices(buy: 0.3, sell: 0.1)),
-        ),
+        PriceList.single(_old)
+            .withEntry(PriceEntry(from: DateTime(2026, 7), prices: const EnergyPrices(buy: 0.3, sell: 0.1))),
       ),
     );
     await _openPrices(tester);
@@ -136,7 +138,11 @@ void main() {
     await _openPrices(tester);
     expect(tester.takeException(), isNull);
 
-    await tester.scrollUntilVisible(find.text('Aggiungi un nuovo prezzo'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(
+      find.text('Aggiungi un nuovo prezzo'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pumpAndSettle();
     await _tap(tester, find.text('Aggiungi un nuovo prezzo'));
     expect(tester.takeException(), isNull);

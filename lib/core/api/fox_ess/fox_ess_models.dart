@@ -8,15 +8,15 @@ final class FoxDevice {
   });
 
   static FoxDevice? fromJson(Map<String, dynamic> json) => switch (json['deviceSN']) {
-        final String serial when serial.isNotEmpty => FoxDevice(
-            serial: serial,
-            model: json['deviceType']?.toString() ?? '',
-            stationName: json['stationName']?.toString() ?? '',
-            hasBattery: json['hasBattery'] == true,
-            hasPv: json['hasPV'] == true,
-          ),
-        _ => null,
-      };
+    final String serial when serial.isNotEmpty => FoxDevice(
+      serial: serial,
+      model: json['deviceType']?.toString() ?? '',
+      stationName: json['stationName']?.toString() ?? '',
+      hasBattery: json['hasBattery'] == true,
+      hasPv: json['hasPV'] == true,
+    ),
+    _ => null,
+  };
 
   final String serial;
   final String model;
@@ -69,9 +69,8 @@ final class FoxReport {
 
   /// One value for each of [parts], taken from a report at an index. Null where unknown.
   factory FoxReport.pick(List<({FoxReport report, int index})?> parts) {
-    List<double?> read(List<double?> Function(FoxReport) series) => List.unmodifiable([
-          for (final part in parts) part == null ? null : series(part.report)[part.index],
-        ]);
+    List<double?> read(List<double?> Function(FoxReport) series) =>
+        List.unmodifiable([for (final part in parts) part == null ? null : series(part.report)[part.index]]);
 
     return FoxReport(
       gridImport: read((r) => r.gridImport),
@@ -98,13 +97,13 @@ final class FoxReport {
   bool isKnownAt(int index) => _flows.every((flow) => flow[index] != null);
 
   List<Map<String, Object>> toSeries() => [
-        {'variable': _gridImport, 'values': gridImport},
-        {'variable': _gridExport, 'values': gridExport},
-        {'variable': _charge, 'values': batteryCharge},
-        {'variable': _discharge, 'values': batteryDischarge},
-        {'variable': _load, 'values': load},
-        {'variable': _production, 'values': production},
-      ];
+    {'variable': _gridImport, 'values': gridImport},
+    {'variable': _gridExport, 'values': gridExport},
+    {'variable': _charge, 'values': batteryCharge},
+    {'variable': _discharge, 'values': batteryDischarge},
+    {'variable': _load, 'values': load},
+    {'variable': _production, 'values': production},
+  ];
 }
 
 /// The flows at this moment in kW, and the battery level as a percentage.
@@ -129,9 +128,9 @@ final class FoxLive {
 
   factory FoxLive.fromSeries(List<Map<String, dynamic>> series, {Object? time}) {
     double? read(String variable) => switch (series.where((s) => s['variable'] == variable).firstOrNull) {
-          {'value': final num value} => value.toDouble(),
-          _ => null,
-        };
+      {'value': final num value} => value.toDouble(),
+      _ => null,
+    };
 
     return FoxLive(
       gridImport: read('gridConsumptionPower'),

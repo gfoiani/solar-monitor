@@ -12,10 +12,10 @@ final class Savings {
   const Savings._({required this.costWithoutPlant, required this.actualCost, required this.fromBattery});
 
   factory Savings.of(EnergySummary energy, EnergyPrices prices) => Savings._(
-        costWithoutPlant: energy.consumption * prices.buy,
-        actualCost: energy.gridImport * prices.buy - energy.gridExport * prices.sell,
-        fromBattery: energy.batteryDischarge * prices.buy - energy.batteryCharge * prices.sell,
-      );
+    costWithoutPlant: energy.consumption * prices.buy,
+    actualCost: energy.gridImport * prices.buy - energy.gridExport * prices.sell,
+    fromBattery: energy.batteryDischarge * prices.buy - energy.batteryCharge * prices.sell,
+  );
 
   /// Gives every step of the period the price of its time. Null when the flows are unknown.
   static Savings? over(PeriodEnergy energy, PriceList prices) {
@@ -30,10 +30,10 @@ final class Savings {
   }
 
   Savings _plus(Savings other) => Savings._(
-        costWithoutPlant: costWithoutPlant + other.costWithoutPlant,
-        actualCost: actualCost + other.actualCost,
-        fromBattery: fromBattery + other.fromBattery,
-      );
+    costWithoutPlant: costWithoutPlant + other.costWithoutPlant,
+    actualCost: actualCost + other.actualCost,
+    fromBattery: fromBattery + other.fromBattery,
+  );
 
   final double costWithoutPlant;
 

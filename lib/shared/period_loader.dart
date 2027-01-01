@@ -20,23 +20,20 @@ class PeriodLoader extends ConsumerWidget {
     return switch (ref.watch(periodProvider(period))) {
       // While the plant changes the old value belongs to another one.
       AsyncValue(value: final reading?, isReloading: false) => builder(
-          reading,
-          PeriodEnergy.merge(
-            period,
-            solar: reading.solar.value,
-            fox: reading.fox.value,
-            total: reading.total,
-            now: now,
-          ),
-          now,
-        ),
+        reading,
+        PeriodEnergy.merge(period, solar: reading.solar.value, fox: reading.fox.value, total: reading.total, now: now),
+        now,
+      ),
       AsyncError() => MessageView(
-          icon: Icons.error_outline,
-          message: 'Qualcosa è andato storto nel leggere i dati.',
-          actionLabel: 'Riprova',
-          onAction: () => ref.invalidate(periodProvider(period)),
-        ),
-      _ => const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
+        icon: Icons.error_outline,
+        message: 'Qualcosa è andato storto nel leggere i dati.',
+        actionLabel: 'Riprova',
+        onAction: () => ref.invalidate(periodProvider(period)),
+      ),
+      _ => const Padding(
+        padding: EdgeInsets.all(48),
+        child: Center(child: CircularProgressIndicator()),
+      ),
     };
   }
 }

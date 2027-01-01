@@ -18,19 +18,18 @@ EnergySlot _slot({
   double gridExport = 0,
   double charge = 0,
   double discharge = 0,
-}) =>
-    EnergySlot(
-      production: production,
-      gridImport: gridImport,
-      gridExport: gridExport,
-      batteryCharge: charge,
-      batteryDischarge: discharge,
-    );
+}) => EnergySlot(
+  production: production,
+  gridImport: gridImport,
+  gridExport: gridExport,
+  batteryCharge: charge,
+  batteryDischarge: discharge,
+);
 
 List<SiteEnergyReading> _production(Map<int, double?> byHour) => [
-      for (final MapEntry(key: hour, value: kwh) in byHour.entries)
-        SiteEnergyReading(start: DateTime(2026, 7, 1, hour), production: kwh),
-    ];
+  for (final MapEntry(key: hour, value: kwh) in byHour.entries)
+    SiteEnergyReading(start: DateTime(2026, 7, 1, hour), production: kwh),
+];
 
 Map<int, double?> _allHours(double? value) => {for (var h = 0; h < 24; h++) h: value};
 
@@ -91,11 +90,14 @@ void main() {
 
     test('adds up a repeated hour, and treats it as a gap when one reading is missing', () {
       PeriodEnergy merge(double? second) => PeriodEnergy.merge(
-            _day,
-            solar: [..._production(_allHours(1)), ..._production({2: second})],
-            fox: foxReport(),
-            now: _later,
-          );
+        _day,
+        solar: [
+          ..._production(_allHours(1)),
+          ..._production({2: second}),
+        ],
+        fox: foxReport(),
+        now: _later,
+      );
 
       expect(merge(3).buckets[2].production, 4);
       expect(merge(null).gaps.single.hour, 2);
@@ -126,8 +128,7 @@ void main() {
     });
 
     test('keeps production when FoxESS is missing, without inventing consumption', () {
-      final energy =
-          PeriodEnergy.merge(_day, solar: _production(_allHours(1)), fox: null, now: _later);
+      final energy = PeriodEnergy.merge(_day, solar: _production(_allHours(1)), fox: null, now: _later);
 
       expect(energy.production, 24);
       expect(energy.summary, isNull);
@@ -187,10 +188,7 @@ void main() {
 
     test('splits savings between panels and battery', () {
       final savings = Savings.of(
-        EnergySummary.of([
-          _slot(production: 6, gridExport: 2, charge: 3),
-          _slot(gridImport: 1, discharge: 2),
-        ]),
+        EnergySummary.of([_slot(production: 6, gridExport: 2, charge: 3), _slot(gridImport: 1, discharge: 2)]),
         prices,
       );
 
@@ -217,12 +215,12 @@ void main() {
       slot: EnergySlot(production: 1.1, gridImport: 8.9, gridExport: 0, batteryCharge: 0, batteryDischarge: 0),
     );
     PeriodEnergy merge({required DayTotal? total, Set<int> unknown = const {}}) => PeriodEnergy.merge(
-          day,
-          solar: [for (final b in day.buckets) SiteEnergyReading(start: b, production: 0)],
-          fox: foxReport(gridImport: 0.3, unknown: unknown),
-          total: total,
-          now: DateTime(2027, 1, 2),
-        );
+      day,
+      solar: [for (final b in day.buckets) SiteEnergyReading(start: b, production: 0)],
+      fox: foxReport(gridImport: 0.3, unknown: unknown),
+      total: total,
+      now: DateTime(2027, 1, 2),
+    );
 
     test('prefers them to the sum of the hours, which are rounded down', () {
       expect(merge(total: total).production, 1.1);

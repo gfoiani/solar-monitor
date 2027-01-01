@@ -18,8 +18,8 @@ final class AccountActions {
     final before = _ref.read(settingsProvider).value;
     await RejectedLoginStore.forget(_ref.read(secureStoreProvider));
     await _ref.read(settingsProvider.notifier).save(settings);
-    final isSamePlant = before?.solarEdge?.siteId == settings.solarEdge?.siteId &&
-        before?.foxEss?.serial == settings.foxEss?.serial;
+    final isSamePlant =
+        before?.solarEdge?.siteId == settings.solarEdge?.siteId && before?.foxEss?.serial == settings.foxEss?.serial;
     if (!isSamePlant) await _clearReadings();
   }
 

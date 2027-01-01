@@ -46,6 +46,5 @@ final class EnergySummary {
   double? get selfConsumptionRatio => production > 0 ? selfConsumed / production : null;
 
   /// "Autosufficienza": the share of consumption that did not come from the grid.
-  double? get selfSufficiencyRatio =>
-      consumption > 0 ? (1 - gridImport / consumption).clamp(0, 1).toDouble() : null;
+  double? get selfSufficiencyRatio => consumption > 0 ? (1 - gridImport / consumption).clamp(0, 1).toDouble() : null;
 }

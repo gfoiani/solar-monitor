@@ -18,11 +18,10 @@ Future<PriceEntry?> showPriceDialog(
   required DateTime now,
   PriceEntry? initial,
   List<PriceEntry> others = const [],
-}) =>
-    showDialog<PriceEntry>(
-      context: context,
-      builder: (_) => _PriceDialog(now: now, initial: initial, others: others),
-    );
+}) => showDialog<PriceEntry>(
+  context: context,
+  builder: (_) => _PriceDialog(now: now, initial: initial, others: others),
+);
 
 class _PriceDialog extends StatefulWidget {
   const _PriceDialog({required this.now, required this.initial, required this.others});
@@ -39,9 +38,7 @@ class _PriceDialogState extends State<_PriceDialog> {
   final _form = GlobalKey<FormState>();
   late final _buy = TextEditingController(text: _initialText(widget.initial?.prices.buy));
   late final _sell = TextEditingController(text: _initialText(widget.initial?.prices.sell));
-  late Period _month = Period.month(
-    widget.initial?.from ?? (widget.others.isEmpty ? firstDataDate : widget.now),
-  );
+  late Period _month = Period.month(widget.initial?.from ?? (widget.others.isEmpty ? firstDataDate : widget.now));
 
   bool get _isFirst =>
       widget.others.isEmpty || widget.others.every((e) => widget.initial?.from.isBefore(e.from) ?? false);
@@ -85,52 +82,57 @@ class _PriceDialogState extends State<_PriceDialog> {
     final buy = parseDecimal(_buy.text);
     final sell = parseDecimal(_sell.text);
     if (buy == null || sell == null) return;
-    Navigator.of(context).pop(PriceEntry(from: _month.start, prices: EnergyPrices(buy: buy, sell: sell)));
+    Navigator.of(context).pop(
+      PriceEntry(
+        from: _month.start,
+        prices: EnergyPrices(buy: buy, sell: sell),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: Text(_title),
-        scrollable: true,
-        content: Form(
-          key: _form,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 16,
-            children: [
-              if (_changesThePast)
-                const Text(
-                  'Cambia anche il calcolo dei mesi passati che usano questo prezzo. Se invece il '
-                  'prezzo è cambiato da poco, annulla e aggiungine uno nuovo.',
-                ),
-              if (!_isFirst)
-                _MonthField(
-                  month: _month,
-                  last: Period.month(DateTime(widget.now.year, widget.now.month + _monthsAhead)),
-                  note: _monthNote,
-                  onChanged: (month) => setState(() => _month = month),
-                ),
-              _PriceField(
-                controller: _buy,
-                label: 'Quanto paghi',
-                help: 'Totale della bolletta diviso per i kWh. Se hai le fasce, usa la media.',
-                validator: _validate,
-              ),
-              _PriceField(
-                controller: _sell,
-                label: 'Quanto ti pagano',
-                help: 'Per l\'energia che mandi alla rete. Scrivi 0 se non ti pagano nulla.',
-                validator: _validate,
-              ),
-            ],
+    title: Text(_title),
+    scrollable: true,
+    content: Form(
+      key: _form,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
+        children: [
+          if (_changesThePast)
+            const Text(
+              'Cambia anche il calcolo dei mesi passati che usano questo prezzo. Se invece il '
+              'prezzo è cambiato da poco, annulla e aggiungine uno nuovo.',
+            ),
+          if (!_isFirst)
+            _MonthField(
+              month: _month,
+              last: Period.month(DateTime(widget.now.year, widget.now.month + _monthsAhead)),
+              note: _monthNote,
+              onChanged: (month) => setState(() => _month = month),
+            ),
+          _PriceField(
+            controller: _buy,
+            label: 'Quanto paghi',
+            help: 'Totale della bolletta diviso per i kWh. Se hai le fasce, usa la media.',
+            validator: _validate,
           ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Annulla')),
-          FilledButton(onPressed: _save, child: const Text('Salva')),
+          _PriceField(
+            controller: _sell,
+            label: 'Quanto ti pagano',
+            help: 'Per l\'energia che mandi alla rete. Scrivi 0 se non ti pagano nulla.',
+            validator: _validate,
+          ),
         ],
-      );
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Annulla')),
+      FilledButton(onPressed: _save, child: const Text('Salva')),
+    ],
+  );
 }
 
 class _MonthField extends StatelessWidget {
@@ -187,9 +189,9 @@ class _PriceField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        controller: controller,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(labelText: label, helperText: help, suffixText: '€/kWh'),
-        validator: validator,
-      );
+    controller: controller,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    decoration: InputDecoration(labelText: label, helperText: help, suffixText: '€/kWh'),
+    validator: validator,
+  );
 }

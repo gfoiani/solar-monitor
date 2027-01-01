@@ -48,12 +48,12 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   String get _effectivePassword => _password.text.isNotEmpty
       ? _password.text
       : _email.text.trim() == _current?.solarEdge?.email
-          ? _current?.solarEdge?.password ?? ''
-          : '';
+      ? _current?.solarEdge?.password ?? ''
+      : '';
   String get _effectiveKey => switch (_apiKey.text.trim()) {
-        '' => _current?.foxEss?.apiKey ?? '',
-        final typed => typed,
-      };
+    '' => _current?.foxEss?.apiKey ?? '',
+    final typed => typed,
+  };
   bool get _hasFoxEss => _effectiveKey.isNotEmpty;
 
   Future<void> _submit() async {
@@ -206,7 +206,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
               ),
               if (_current == null)
                 TextButton(
-                  onPressed: _isBusy ? null : () => reportStorageFailure(context, () => _save(const AppSettings(isDemo: true))),
+                  onPressed: _isBusy
+                      ? null
+                      : () => reportStorageFailure(context, () => _save(const AppSettings(isDemo: true))),
                   child: const Text('Guarda con dati di esempio'),
                 ),
             ],
@@ -243,21 +245,21 @@ class _SecretFieldState extends State<_SecretField> {
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        controller: widget.controller,
-        enabled: widget.isEnabled,
-        obscureText: _isHidden,
-        autocorrect: false,
-        enableSuggestions: false,
-        enableIMEPersonalizedLearning: false,
-        decoration: InputDecoration(
-          labelText: widget.label,
-          helperText: widget.help,
-          suffixIcon: IconButton(
-            tooltip: '${_isHidden ? 'Mostra' : 'Nascondi'} ${widget.secretName}',
-            icon: Icon(_isHidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-            onPressed: () => setState(() => _isHidden = !_isHidden),
-          ),
-        ),
-        validator: widget.validator,
-      );
+    controller: widget.controller,
+    enabled: widget.isEnabled,
+    obscureText: _isHidden,
+    autocorrect: false,
+    enableSuggestions: false,
+    enableIMEPersonalizedLearning: false,
+    decoration: InputDecoration(
+      labelText: widget.label,
+      helperText: widget.help,
+      suffixIcon: IconButton(
+        tooltip: '${_isHidden ? 'Mostra' : 'Nascondi'} ${widget.secretName}',
+        icon: Icon(_isHidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+        onPressed: () => setState(() => _isHidden = !_isHidden),
+      ),
+    ),
+    validator: widget.validator,
+  );
 }

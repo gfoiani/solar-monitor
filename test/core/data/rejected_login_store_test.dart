@@ -27,15 +27,15 @@ void main() {
 
   /// As after Android closed the app: nothing is left but the store.
   Future<void> startAndRead(SolarEdgeAccount account) => expectLater(
-        SolarEdgeClient(
-          email: account.email,
-          password: account.password,
-          siteId: account.siteId,
-          client: MockClient(server.handle),
-          rejectionMemory: RejectedLoginStore(store, account),
-        ).energy(day),
-        throwsA(isA<AuthApiException>()),
-      );
+    SolarEdgeClient(
+      email: account.email,
+      password: account.password,
+      siteId: account.siteId,
+      client: MockClient(server.handle),
+      rejectionMemory: RejectedLoginStore(store, account),
+    ).energy(day),
+    throwsA(isA<AuthApiException>()),
+  );
 
   int passwordsSent() => server.requests.where((r) => r.method == 'POST').length;
 
