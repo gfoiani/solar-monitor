@@ -2,6 +2,9 @@ import '../api/api_exception.dart';
 import '../api/fox_ess/fox_ess_models.dart';
 import '../api/solar_edge/site_energy_reading.dart';
 import '../energy/period.dart';
+import '../energy/period_energy.dart';
+
+export '../energy/period_energy.dart' show DayTotal;
 
 /// What one service gave. With an [error], [value] is the last saved one, if any. With
 /// neither, the service is not set up.
@@ -16,10 +19,13 @@ final class SourceReading<T extends Object> {
 }
 
 final class PeriodReading {
-  const PeriodReading({required this.solar, required this.fox});
+  const PeriodReading({required this.solar, required this.fox, this.total});
 
   final SourceReading<List<SiteEnergyReading>> solar;
   final SourceReading<FoxReport> fox;
+
+  /// Only for a day, when its month could be read too.
+  final DayTotal? total;
 }
 
 final class LiveReading {

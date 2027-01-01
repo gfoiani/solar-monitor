@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:solar_monitor/core/api/api_exception.dart';
 import 'package:solar_monitor/core/api/fox_ess/fox_ess_client.dart';
-import 'package:solar_monitor/core/api/fox_ess/fox_ess_models.dart';
-import 'package:solar_monitor/core/api/solar_edge/site_energy_reading.dart';
 import 'package:solar_monitor/core/api/solar_edge/solar_edge_client.dart';
 import 'package:solar_monitor/core/config/dot_env.dart';
 import 'package:solar_monitor/core/config/parse_day.dart';
+import 'package:solar_monitor/core/data/cloud_plant_repository.dart';
+import 'package:solar_monitor/core/data/key_value_store.dart';
 import 'package:solar_monitor/core/diagnostics/probe_report.dart';
 import 'package:solar_monitor/core/energy/period.dart';
 
@@ -23,15 +23,32 @@ Future<void> main(List<String> args) async {
   final env = parseDotEnv(file.readAsStringSync());
   final client = http.Client();
   try {
-    final solar = await _attempt('SolarEdge', () => _readSolarEdge(env, client, day));
-    final fox = await _attempt('FoxESS', () => _readFoxEss(env, client, day));
+    final solar = _solarEdge(env, client);
+    final fox = await _attempt('FoxESS', () => _foxEss(env, client));
     if (solar == null && fox == null) return _fail('Nessun dato letto.');
+
+    // The same path as the app, without saving anything.
+    final repository = CloudPlantRepository(
+      solar: solar,
+      solarId: '',
+      battery: fox?.device,
+      batteryId: '',
+      store: InMemoryKeyValueStore(),
+      now: DateTime.now,
+    );
+    final reading = await repository.period(Period.day(day));
+    final capacity = await repository.batteryCapacity();
+    for (final error in [reading.solar.error, reading.fox.error, capacity.error].nonNulls) {
+      stderr.writeln('Lettura fallita: $error');
+    }
+    if (reading.solar.value == null && reading.fox.value == null) return _fail('Nessun dato letto.');
     final report = buildProbeReport(
       day: day,
-      solar: solar,
-      fox: fox?.report,
-      secondMeter: fox?.secondMeter,
-      batteryCapacity: fox?.capacity,
+      solar: reading.solar.value,
+      fox: reading.fox.value,
+      secondMeter: fox == null ? null : await _attempt('FoxESS, sensore CT2', () => fox.secondMeter(day)),
+      batteryCapacity: capacity.value,
+      total: reading.total,
     );
     stdout.writeln('\n$report');
   } finally {
@@ -39,7 +56,7 @@ Future<void> main(List<String> args) async {
   }
 }
 
-Future<List<SiteEnergyReading>?> _readSolarEdge(Map<String, String> env, http.Client client, DateTime day) async {
+SolarEdgeClient? _solarEdge(Map<String, String> env, http.Client client) {
   final email = env['SOLAREDGE_EMAIL'] ?? '';
   final password = env['SOLAREDGE_PASSWORD'] ?? '';
   final siteId = env['SOLAREDGE_SITE_ID'] ?? '';
@@ -47,12 +64,16 @@ Future<List<SiteEnergyReading>?> _readSolarEdge(Map<String, String> env, http.Cl
     stdout.writeln('SolarEdge: dati mancanti in .env, salto.');
     return null;
   }
-  return SolarEdgeClient(email: email, password: password, siteId: siteId, client: client).energy(Period.day(day));
+  if (!SolarEdgeClient.isValidSiteId(siteId)) {
+    stderr.writeln('SolarEdge: SOLAREDGE_SITE_ID deve essere un numero.');
+    return null;
+  }
+  return SolarEdgeClient(email: email, password: password, siteId: siteId, client: client);
 }
 
-typedef _FoxReading = ({FoxReport report, List<double>? secondMeter, double? capacity});
+typedef _Fox = ({FoxEssDevice device, Future<List<double>> Function(DateTime day) secondMeter});
 
-Future<_FoxReading?> _readFoxEss(Map<String, String> env, http.Client client, DateTime day) async {
+Future<_Fox?> _foxEss(Map<String, String> env, http.Client client) async {
   final apiKey = env['FOXESS_API_KEY'] ?? '';
   if (apiKey.isEmpty) {
     stdout.writeln('FoxESS: chiave mancante in .env, salto.');
@@ -61,11 +82,7 @@ Future<_FoxReading?> _readFoxEss(Map<String, String> env, http.Client client, Da
   final fox = FoxEssClient(apiKey: apiKey, client: client);
   final serial = await _chooseDevice(fox, env['FOXESS_DEVICE_SN'] ?? '');
   if (serial == null) return null;
-
-  final report = await fox.report(serial, Period.day(day));
-  final secondMeter = await _attempt('FoxESS, sensore CT2', () => fox.powerSamples(serial, 'meterPower2', day));
-  final capacity = await _attempt('FoxESS, capacità della batteria', () => fox.capacityKwh(serial));
-  return (report: report, secondMeter: secondMeter, capacity: capacity);
+  return (device: FoxEssDevice(fox, serial), secondMeter: (day) => fox.powerSamples(serial, 'meterPower2', day));
 }
 
 Future<String?> _chooseDevice(FoxEssClient fox, String configured) async {

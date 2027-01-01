@@ -74,10 +74,11 @@ final class SolarEdgeLogin {
 
     final request = http.Request('POST', form.action)
       ..bodyFields = form.fill(username: _email, password: _password);
-    final result = await _follow(request, page.cookies, onDenied: _wrongCredentials);
+    final result = await _follow(request, page.cookies, onDenied: _wrongCredentials, acceptsBadRequest: true);
     if (result.code != null) return result;
 
-    // Showing the same form again is how the page says that the credentials are wrong.
+    // Showing the same form again, with status 400, is how the page says that the
+    // credentials are wrong.
     throw LoginForm.parse(result.body, pageUrl: result.url) == null
         ? _unexpectedPage
         : _wrongCredentials;
@@ -127,7 +128,10 @@ final class SolarEdgeLogin {
 
   /// Follows redirects by hand, to collect cookies and to stop at the callback, whose
   /// address carries the authorization code.
-  Future<_Hop> _follow(http.Request first, CookieStore initial, {required ApiException onDenied}) async {
+  Future<_Hop> _follow(http.Request first, CookieStore initial, {
+    required ApiException onDenied,
+    bool acceptsBadRequest = false,
+  }) async {
     var request = first;
     var cookies = initial;
     for (var i = 0; i < _maxRedirects; i++) {
@@ -137,7 +141,8 @@ final class SolarEdgeLogin {
       final location = response.headers['location'];
       final isRedirect = response.statusCode >= 300 && response.statusCode < 400 && location != null;
       if (!isRedirect) {
-        checkStatus(_service, response, onDenied: onDenied);
+        final isForm = acceptsBadRequest && response.statusCode == 400;
+        if (!isForm) checkStatus(_service, response, onDenied: onDenied);
         return _Hop(url: request.url, cookies: cookies, body: response.body);
       }
 

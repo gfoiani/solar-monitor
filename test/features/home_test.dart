@@ -8,6 +8,7 @@ import 'package:solar_monitor/core/data/app_settings.dart';
 import 'package:solar_monitor/core/data/plant_repository.dart';
 import 'package:solar_monitor/core/energy/period.dart';
 import 'package:solar_monitor/core/energy/savings.dart';
+import 'package:solar_monitor/core/energy/energy_slot.dart';
 import 'package:solar_monitor/shared/energy_chart.dart';
 
 import '../fixtures.dart';
@@ -494,5 +495,61 @@ void main() {
     );
 
     expect(tester.getSize(find.text('2.000')).height, tester.getSize(find.text('500')).height);
+  });
+
+  testWidgets('with complete totals, missing hours concern only the chart', (tester) async {
+    await pumpApp(
+      tester,
+      settings: bothAccounts,
+      repository: FakePlantRepository(
+        onPeriod: (p) => PeriodReading(
+          solar: _reading(p).solar,
+          fox: SourceReading(value: foxReport(length: p.length, unknown: {3, 4}), savedAt: testNow),
+          total: const DayTotal(
+            production: 20,
+            slot: EnergySlot(production: 20, gridImport: 2, gridExport: 0, batteryCharge: 0, batteryDischarge: 0),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('22,0 kWh'), findsWidgets);
+    expect(find.textContaining('Nel grafico mancano 2 ore'), findsOneWidget);
+    expect(find.textContaining('parziali'), findsNothing);
+  });
+
+  testWidgets('says when the hours hold much less energy than the day', (tester) async {
+    await pumpApp(
+      tester,
+      settings: bothAccounts,
+      repository: FakePlantRepository(
+        onPeriod: (p) => PeriodReading(
+          solar: _reading(p).solar,
+          fox: _reading(p).fox,
+          total: const DayTotal(
+            production: 20,
+            slot: EnergySlot(production: 20, gridImport: 10, gridExport: 0, batteryCharge: 0, batteryDischarge: 0),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('Nel grafico mancano almeno 6,0 kWh'), findsOneWidget);
+  });
+
+  testWidgets('says when the totals of the day are only the sum of its hours', (tester) async {
+    await pumpApp(
+      tester,
+      settings: bothAccounts,
+      repository: FakePlantRepository(
+        onPeriod: (p) => PeriodReading(
+          solar: _reading(p).solar,
+          fox: _reading(p).fox,
+          total: const DayTotal(production: null, slot: null),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('Totali ricavati dalle singole ore'), findsOneWidget);
   });
 }

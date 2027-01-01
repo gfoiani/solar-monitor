@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../api/fox_ess/fox_ess_models.dart';
 import '../api/solar_edge/site_energy_reading.dart';
 import 'energy_slot.dart';
@@ -16,6 +18,17 @@ final class EnergyBucket {
   final EnergySlot? slot;
 }
 
+/// What the services say about a whole day. They also report it hour by hour, but FoxESS
+/// rounds each hour down and leaves at zero those it was offline.
+final class DayTotal {
+  const DayTotal({required this.production, required this.slot});
+
+  final double? production;
+
+  /// Every flow together. Null when at least one of them is unknown.
+  final EnergySlot? slot;
+}
+
 /// SolarEdge production joined with FoxESS grid and battery flows over one period.
 final class PeriodEnergy {
   const PeriodEnergy._({
@@ -25,14 +38,19 @@ final class PeriodEnergy {
     required this.knownUntil,
     required this.production,
     required this.summary,
+    required this.hasCompleteTotals,
+    required this.missingFromBuckets,
+    required this.isSumOfHours,
   });
 
-  /// A null source is one that was not read at all: it makes no gaps.
+  /// A null source is one that was not read at all: it makes no gaps. What [total] knows
+  /// takes the place of the sum of the buckets.
   factory PeriodEnergy.merge(
     Period period, {
     required List<SiteEnergyReading>? solar,
     required FoxReport? fox,
     required DateTime now,
+    DayTotal? total,
   }) {
     final buckets = [
       for (final start in period.buckets)
@@ -48,13 +66,23 @@ final class PeriodEnergy {
     final slots = buckets.map((b) => b.slot).nonNulls;
     final productions = buckets.map((b) => b.production).nonNulls;
 
+    final gaps = arrived.where((b) => !isKnown(b)).map((b) => b.start);
+    final sum = slots.isEmpty ? null : EnergySummary.of(slots);
+    final whole = switch (total?.slot) {
+      final slot? => EnergySummary.of([slot]),
+      null => null,
+    };
+
     return PeriodEnergy._(
       period: period,
       buckets: List.unmodifiable(buckets),
-      gaps: List.unmodifiable(arrived.where((b) => !isKnown(b)).map((b) => b.start)),
+      gaps: List.unmodifiable(gaps),
       knownUntil: lastKnown < 0 ? null : _endOf(period, buckets[lastKnown].start),
-      production: productions.isEmpty ? null : productions.reduce((a, b) => a + b),
-      summary: slots.isEmpty ? null : EnergySummary.of(slots),
+      production: total?.production ?? (productions.isEmpty ? null : productions.reduce((a, b) => a + b)),
+      summary: whole ?? sum,
+      hasCompleteTotals: gaps.isEmpty || whole != null || (fox == null && total?.production != null),
+      missingFromBuckets: whole == null ? 0 : _largestShortfall(whole, sum ?? EnergySummary.of(const [])),
+      isSumOfHours: total != null && whole == null && sum != null,
     );
   }
 
@@ -63,7 +91,7 @@ final class PeriodEnergy {
   /// Only the buckets that have started.
   final List<EnergyBucket> buckets;
 
-  /// Buckets left out of the totals because a service did not report them.
+  /// Buckets that a service did not report. See [hasCompleteTotals].
   final List<DateTime> gaps;
 
   /// The end of the last bucket that is known. Later ones have not arrived yet.
@@ -72,16 +100,34 @@ final class PeriodEnergy {
   final double? production;
   final EnergySummary? summary;
 
+  /// False when the totals leave out the [gaps].
+  final bool hasCompleteTotals;
+
+  /// How much energy, in kWh, the buckets leave out of the flow where they miss the most.
+  final double missingFromBuckets;
+
+  /// Whether the day's own totals could not be read: the hours of FoxESS add up to less.
+  final bool isSumOfHours;
+
+  /// One flow at a time: in consumption, a missing purchase and a missing sale cancel out.
+  static double _largestShortfall(EnergySummary whole, EnergySummary sum) => [
+        whole.gridImport - sum.gridImport,
+        whole.gridExport - sum.gridExport,
+        whole.batteryCharge - sum.batteryCharge,
+        whole.batteryDischarge - sum.batteryDischarge,
+      ].fold(0, max);
+
   static EnergyBucket _bucket(Period period, DateTime start, List<SiteEnergyReading>? solar, FoxReport? fox) {
     final production = solar == null ? null : sumAt(period, start, solar, (r) => r.production);
     return EnergyBucket(
       start: start,
       production: production,
-      slot: fox == null ? null : _slot(production, fox, period.indexOf(start)),
+      slot: fox == null ? null : slotAt(production, fox, period.indexOf(start)),
     );
   }
 
-  static EnergySlot? _slot(double? production, FoxReport fox, int index) => switch ((
+  /// Joins one production with the FoxESS flows at [index]. Null when any is unknown.
+  static EnergySlot? slotAt(double? production, FoxReport fox, int index) => switch ((
         production,
         fox.gridImport[index],
         fox.gridExport[index],

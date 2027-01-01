@@ -13,6 +13,8 @@ import 'section_card.dart';
 List<Widget> periodNotices(PeriodReading reading, PeriodEnergy energy, DateTime now) {
   final gaps = energy.gaps.length;
   final knownUntil = energy.knownUntil;
+  final steps = gaps == 1 ? _oneStep(energy.period.kind) : '$gaps ${_steps(energy.period.kind)}';
+  final missing = energy.missingFromBuckets;
   final isLate = energy.period.kind == PeriodKind.day &&
       energy.period.isOngoing(now) &&
       knownUntil != null &&
@@ -21,12 +23,19 @@ List<Widget> periodNotices(PeriodReading reading, PeriodEnergy energy, DateTime 
     ..._sourceNotices(ApiService.solarEdge, reading.solar, whenMissing: 'la produzione non è disponibile'),
     ..._sourceNotices(ApiService.foxEss, reading.fox, whenMissing: 'consumi, rete e batteria non sono disponibili'),
     if (gaps > 0)
+      energy.hasCompleteTotals
+          ? NoticeCard(message: 'Nel grafico ${gaps == 1 ? 'manca' : 'mancano'} $steps, ma i totali sono completi.')
+          : NoticeCard(
+              isProblem: true,
+              message: '${gaps == 1 ? 'Manca' : 'Mancano'} $steps: i totali sono parziali.',
+            )
+    else if (missing > _roundingLossKwh)
       NoticeCard(
-        isProblem: true,
-        message: gaps == 1
-            ? 'Manca ${_oneStep(energy.period.kind)}: i totali sono parziali.'
-            : 'Mancano $gaps ${_steps(energy.period.kind)}: i totali sono parziali.',
+        message: 'Nel grafico mancano almeno ${formatKwh(missing)}: FoxESS non ha registrato tutte le ore. '
+            'I totali sono completi.',
       ),
+    if (energy.isSumOfHours)
+      const NoticeCard(message: 'Totali ricavati dalle singole ore: possono essere un po\' più bassi del reale.'),
     if (isLate) NoticeCard(message: 'Dati arrivati fino alle ${formatTime(knownUntil)}.'),
     if (energy.summary case final summary?
         when summary.imbalance > max(_smallImbalanceKwh, summary.consumption * _smallImbalanceRatio))
@@ -37,6 +46,9 @@ List<Widget> periodNotices(PeriodReading reading, PeriodEnergy energy, DateTime 
       ),
   ];
 }
+
+// FoxESS rounds every hour down to 0.1 kWh: over a day that loses about 1.2 kWh.
+const _roundingLossKwh = 1.5;
 
 const _smallImbalanceKwh = 0.5;
 const _smallImbalanceRatio = 0.05;

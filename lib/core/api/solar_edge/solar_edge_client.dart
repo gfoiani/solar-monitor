@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 
+import '../../energy/daylight.dart';
 import '../../energy/period.dart';
 import '../api_exception.dart';
 import '../http_guard.dart';
@@ -69,7 +70,11 @@ final class SolarEdgeClient implements SolarSource {
       _ => throw const ResponseApiException(_service, 'risposta non riconosciuta.'),
     };
     return List.unmodifiable(
-      measurements.whereType<Map<String, dynamic>>().map(SiteEnergyReading.fromMeasurement).nonNulls,
+      measurements
+          .whereType<Map<String, dynamic>>()
+          .map(SiteEnergyReading.fromMeasurement)
+          .nonNulls
+          .map((r) => period.kind == PeriodKind.day ? r.withSleepAsZero : r),
     );
   }
 
@@ -78,7 +83,7 @@ final class SolarEdgeClient implements SolarSource {
     final json = await _get('/services/dashboard/live-power/sites/$_siteId', const {});
     return switch (json['currentAcPower']) {
       final num watts => watts / 1000,
-      _ => null,
+      _ => isDarkHour(_now()) ? 0 : null,
     };
   }
 

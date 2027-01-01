@@ -208,4 +208,55 @@ void main() {
       expect(savings.fromBattery, closeTo(-0.50, 1e-9));
     });
   });
+
+  group('with the totals of the day', () {
+    final day = Period.day(DateTime(2026, 12, 31));
+    const total = DayTotal(
+      production: 1.1,
+      slot: EnergySlot(production: 1.1, gridImport: 8.9, gridExport: 0, batteryCharge: 0, batteryDischarge: 0),
+    );
+    PeriodEnergy merge({required DayTotal? total, Set<int> unknown = const {}}) => PeriodEnergy.merge(
+          day,
+          solar: [for (final b in day.buckets) SiteEnergyReading(start: b, production: 0)],
+          fox: foxReport(gridImport: 0.3, unknown: unknown),
+          total: total,
+          now: DateTime(2027, 1, 2),
+        );
+
+    test('prefers them to the sum of the hours, which are rounded down', () {
+      expect(merge(total: total).production, 1.1);
+      expect(merge(total: total).summary!.consumption, closeTo(10, 1e-9));
+      expect(merge(total: null).summary!.consumption, closeTo(7.2, 1e-9));
+    });
+
+    test('knows that totals are complete when hours are missing', () {
+      expect(merge(total: total, unknown: {3}).hasCompleteTotals, isTrue);
+      expect(merge(total: null, unknown: {3}).hasCompleteTotals, isFalse);
+      expect(merge(total: null).hasCompleteTotals, isTrue);
+    });
+
+    test('says how much energy the hours leave out', () {
+      expect(merge(total: total).missingFromBuckets, closeTo(1.7, 1e-9), reason: 'bought: 8.9 against 7.2');
+      expect(merge(total: null).missingFromBuckets, 0);
+    });
+
+    test('a flow that is missing is not hidden by another', () {
+      // The hours miss 3 bought and 3 sold: consumption alone would look right.
+      const sunny = DayTotal(
+        production: 0,
+        slot: EnergySlot(production: 0, gridImport: 10.2, gridExport: 3, batteryCharge: 0, batteryDischarge: 0),
+      );
+
+      expect(merge(total: sunny).summary!.consumption, closeTo(merge(total: null).summary!.consumption, 1e-9));
+      expect(merge(total: sunny).missingFromBuckets, closeTo(3, 1e-9));
+    });
+
+    test('says when the totals of a day could only be summed from its hours', () {
+      const unread = DayTotal(production: null, slot: null);
+
+      expect(merge(total: unread).isSumOfHours, isTrue);
+      expect(merge(total: total).isSumOfHours, isFalse);
+      expect(merge(total: null).isSumOfHours, isFalse, reason: 'sample data has exact hours');
+    });
+  });
 }

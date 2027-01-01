@@ -73,14 +73,21 @@ fvm flutter build apk --target-platform android-arm64
 - After a UI change, look at it on an emulator: tests do not notice an invisible bar.
 - Commit only when asked. Conventional Commits, no attribution trailer.
 
-## Still to check against the real plant
+## What the real plant showed
 
-Written from third-party sources, never run on real accounts:
+Checked on real accounts on 1 January 2027, for day, week, month, year and live values:
 
-- SolarEdge login, and the month, year and live-power endpoints.
-- SolarEdge at night: if it sends `null` instead of 0, night hours will count as missing.
-- SolarEdge in the current hour: if it averages only the minutes so far, today's production
-  is overstated until the hour ends.
-- FoxESS reports and live values for this inverter.
-- Battery capacity: the module types (`bmu`, `slave`) and the unit (Wh) come from other
-  projects. The app shows nothing when a module type is unknown.
+- SolarEdge says "wrong password" with HTTP 400 and the login form again.
+- SolarEdge sends `null` at night, when the inverter sleeps. `isDarkHour` turns that into a
+  known zero; by day `null` stays unknown.
+- FoxESS hours are rounded down to 0.1 kWh, are zero while its logger is offline, and are
+  missing for days some months old. Its daily totals are right: a day takes its totals from
+  the month report, and uses the hours only for the chart.
+- The second FoxESS sensor (CT2) does follow the panels, but FoxESS leaves it out of its own
+  production and consumption. That is why its app shows 0 production.
+
+Still to check:
+
+- SolarEdge in the current hour, by day: if it averages only the minutes so far, the last
+  bar of today's chart is overstated until the hour ends.
+- Live power by day.

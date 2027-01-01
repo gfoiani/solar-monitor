@@ -26,6 +26,7 @@ String buildProbeReport({
   required FoxReport? fox,
   required List<double>? secondMeter,
   double? batteryCapacity,
+  DayTotal? total,
 }) {
   final period = Period.day(day);
   _Total solarTotal(double? Function(SiteEnergyReading) value) =>
@@ -39,7 +40,7 @@ String buildProbeReport({
     if (fox == null) 'FoxESS: nessun dato' else ..._foxLines(fox, period),
     if (fox != null) 'Batteria, capacità nominale: ${_kwh(batteryCapacity)}',
     if (secondMeter != null) _secondMeterLine(diagnoseSecondMeter(secondMeter, solarProduction: production.kwh)),
-    if (solar != null && fox != null) ...['', ..._mergedLines(PeriodEnergy.merge(period, solar: solar, fox: fox, now: period.end))],
+    if (solar != null && fox != null) ...['', ..._mergedLines(PeriodEnergy.merge(period, solar: solar, fox: fox, total: total, now: period.end))],
   ].join('\n');
 }
 
@@ -76,9 +77,13 @@ String _secondMeterLine(SecondMeter state) => switch (state) {
 
 List<String> _mergedLines(PeriodEnergy energy) {
   final summary = energy.summary;
-  final note = energy.gaps.isEmpty || summary == null ? '' : _partialNote;
+  final note = energy.hasCompleteTotals || summary == null ? '' : _partialNote;
   final imbalance = summary?.imbalance ?? 0;
   return [
+    if (summary != null && energy.missingFromBuckets > 0)
+      'Totali del giorno: prodotta ${_kwh(summary.production)}, prelevata ${_kwh(summary.gridImport)}, '
+          'immessa ${_kwh(summary.gridExport)}, caricata ${_kwh(summary.batteryCharge)}, '
+          'scaricata ${_kwh(summary.batteryDischarge)}',
     'Consumo ricalcolato: ${_kwh(summary?.consumption)}$note',
     'Autoconsumo: ${_percent(summary?.selfConsumptionRatio)}$note',
     'Autosufficienza: ${_percent(summary?.selfSufficiencyRatio)}$note',

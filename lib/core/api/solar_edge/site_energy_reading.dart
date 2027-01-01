@@ -1,3 +1,5 @@
+import '../../energy/daylight.dart';
+
 /// What SolarEdge measured in one hour, day or month, in kWh. Null means "not reported", never zero.
 final class SiteEnergyReading {
   const SiteEnergyReading({
@@ -31,6 +33,17 @@ final class SiteEnergyReading {
               _ => null,
             }),
       ]);
+
+  /// At night the inverter sleeps and reports nothing: that is a known zero, not a gap.
+  SiteEnergyReading get withSleepAsZero => production != null || !isDarkHour(start)
+      ? this
+      : SiteEnergyReading(
+          start: start,
+          production: 0,
+          consumption: consumption,
+          gridImport: gridImport,
+          gridExport: gridExport,
+        );
 
   /// For the saved copy: production is the only value the app takes from SolarEdge.
   Map<String, Object?> toJson() => {'start': start.toIso8601String(), 'production': production};

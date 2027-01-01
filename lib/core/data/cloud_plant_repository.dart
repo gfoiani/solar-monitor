@@ -46,8 +46,43 @@ final class CloudPlantRepository implements PlantRepository {
   void close() => _isClosed = true;
 
   @override
-  Future<PeriodReading> period(Period period) =>
-      period.kind == PeriodKind.week ? _week(period) : _wholePeriod(period);
+  Future<PeriodReading> period(Period period) => switch (period.kind) {
+        PeriodKind.day => _day(period),
+        PeriodKind.week => _week(period),
+        PeriodKind.month || PeriodKind.year => _wholePeriod(period),
+      };
+
+  Future<PeriodReading> _day(Period day) async {
+    final month = Period.month(day.start);
+    final (hours, days) = await (_wholePeriod(day), _wholePeriod(month)).wait;
+    return PeriodReading(solar: hours.solar, fox: hours.fox, total: _totalOf(day, hours, month, days));
+  }
+
+  static DayTotal _totalOf(Period day, PeriodReading hours, Period month, PeriodReading days) {
+    final solar = _settledValue(days.solar, day);
+    final fox = _settledValue(days.fox, day);
+    final production = (solar == null ? null : sumAt(month, day.start, solar, (r) => r.production)) ??
+        _sumOfHours(day, hours.solar.value);
+    return DayTotal(
+      production: production,
+      slot: fox == null ? null : PeriodEnergy.slotAt(production, fox, month.indexOf(day.start)),
+    );
+  }
+
+  /// When the month cannot be read now, its saved copy is good only if it was saved after
+  /// the day had ended.
+  static T? _settledValue<T extends Object>(SourceReading<T> month, Period day) {
+    final savedAt = month.savedAt;
+    final isSettled = month.error == null || savedAt != null && !savedAt.isBefore(day.end);
+    return isSettled ? month.value : null;
+  }
+
+  /// Null unless every hour is known. SolarEdge hours, unlike those of FoxESS, are exact.
+  static double? _sumOfHours(Period day, List<SiteEnergyReading>? solar) {
+    if (solar == null) return null;
+    final hours = day.buckets.map((b) => sumAt(day, b, solar, (r) => r.production)).toList();
+    return hours.contains(null) ? null : hours.nonNulls.reduce((a, b) => a + b);
+  }
 
   Future<PeriodReading> _week(Period week) async {
     final months = week.months.where((m) => !m.isFuture(_now())).toList();

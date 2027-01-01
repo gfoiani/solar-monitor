@@ -15,11 +15,15 @@ final _day = Period.day(DateTime(2026, 12, 31));
 
 /// Plays the part of the SolarEdge login and monitoring hosts.
 class FakeSolarEdge {
-  FakeSolarEdge({this.onPower, this.loginAction, this.acceptLogin = true});
+  FakeSolarEdge({this.onPower, this.loginAction, this.acceptLogin = true, this.rejection = 400, this.livePower = 1250});
 
   final http.Response Function(http.Request request, int call)? onPower;
   final String? loginAction;
   final bool acceptLogin;
+
+  /// The status of the page that says the credentials are wrong: 400 on the real site.
+  final int rejection;
+  final double? livePower;
   final List<http.Request> requests = [];
 
   int count(String path) => requests.where((r) => r.url.path == path).length;
@@ -42,7 +46,7 @@ class FakeSolarEdge {
       ('POST', '/login') when acceptLogin => http.Response('', 302, headers: {
           'location': 'https://monitoring.solaredge.com/mfe/auth/callback?code=the-code',
         }),
-      ('POST', '/login') => http.Response(loginPageHtml, 200),
+      ('POST', '/login') => http.Response(loginPageHtml, rejection),
       ('POST', '/oauth2/token') => jsonResponse({'access_token': 'bearer-1', 'refresh_token': 'r'}),
       ('POST', '/services/auth/token') =>
         jsonResponse({}, headers: {'set-cookie': 'CSRF-TOKEN=c1; Path=/; Secure'}),
@@ -57,7 +61,7 @@ class FakeSolarEdge {
             ],
           },
         }),
-      ('GET', '/services/dashboard/live-power/sites/1234') => jsonResponse({'currentAcPower': 1250.0}),
+      ('GET', '/services/dashboard/live-power/sites/1234') => jsonResponse({'currentAcPower': livePower}),
       _ => http.Response('unexpected ${request.method} ${request.url.path}', 404),
     };
   }
@@ -244,12 +248,49 @@ void main() {
     expect(server.count('/oauth2/token'), 2);
   });
 
-  test('reports wrong credentials', () async {
-    final server = FakeSolarEdge(acceptLogin: false);
+  test('reports wrong credentials, whatever the status of the page that says so', () async {
+    for (final status in [200, 400]) {
+      final server = FakeSolarEdge(acceptLogin: false, rejection: status);
 
-    await expectLater(server.client().energy(_day), _throws<AuthApiException>());
+      await expectLater(server.client().energy(_day), _throws<AuthApiException>());
 
-    expect(server.count('/login'), 2, reason: 'one page load and one attempt, no retries');
+      expect(server.count('/login'), 2, reason: 'one page load and one attempt, no retries');
+    }
+  });
+
+  test('does not blame the password for a bad request without the form', () async {
+    final server = FakeSolarEdge();
+    final client = SolarEdgeClient(
+      email: 'me@example.com',
+      password: _password,
+      siteId: '1234',
+      client: MockClient(
+        (r) async => r.method == 'POST' ? http.Response('Bad request', 400) : server.handle(r),
+      ),
+    );
+
+    await expectLater(client.energy(_day), _throws<ResponseApiException>());
+  });
+
+  test('a sleeping inverter makes zero at night, and is unknown by day', () async {
+    final hours = await FakeSolarEdge(
+      onPower: (_, _) => jsonResponse({
+        'measurements': [
+          {'measurementTime': '2026-12-31T00:00:00+01:00', 'production': null},
+          {'measurementTime': '2026-12-31T12:00:00+01:00', 'production': null},
+          {'measurementTime': '2026-12-31T23:00:00+01:00', 'production': null},
+        ],
+      }),
+    ).client().energy(_day);
+
+    expect(hours.map((r) => r.production), [0, null, 0]);
+  });
+
+  test('without a live power it is zero at night, and unknown by day', () async {
+    Future<double?> at(DateTime now) => FakeSolarEdge(livePower: null).client(now: () => now).livePower();
+
+    expect(await at(DateTime.utc(2026, 12, 31, 21)), 0);
+    expect(await at(DateTime.utc(2026, 12, 31, 11)), isNull);
   });
 
   test('posts the password to the login host only', () async {

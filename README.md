@@ -3,8 +3,8 @@
 An Android app that puts SolarEdge production and FoxESS battery data side by side, and
 works out real consumption, self-consumption and savings.
 
-**Status:** the app is complete enough to try with its sample data. It has not read a real
-plant yet: run the probe below first.
+**Status:** it reads a real plant, checked from the command line with the same code as the
+app. The screens have been tried with sample data only.
 
 ## Try the app
 

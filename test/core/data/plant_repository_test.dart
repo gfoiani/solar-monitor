@@ -22,6 +22,10 @@ class FakeSolar implements SolarSource {
   int calls = 0;
   final List<Period> asked = [];
   Set<Period> failing = const {};
+  bool withoutTotals = false;
+
+  /// A day is read together with its month, which has its own rules.
+  int timesAsked(Period period) => asked.where((p) => p == period).length;
 
   @override
   Future<List<SiteEnergyReading>> energy(Period period) async {
@@ -32,7 +36,9 @@ class FakeSolar implements SolarSource {
     await delay;
     return [
       for (final (i, b) in period.buckets.indexed)
-        SiteEnergyReading(start: b, production: unknown.contains(i) ? null : value),
+        SiteEnergyReading(start: b, 
+          production: unknown.contains(i) || withoutTotals && period.kind == PeriodKind.month ? null : value,
+        ),
     ];
   }
 
@@ -43,6 +49,9 @@ class FakeSolar implements SolarSource {
 class FakeFox implements BatterySource {
   int calls = 0;
   Set<int> unknown = const {};
+  final List<Period> asked = [];
+  Set<Period> failing = const {};
+  int timesAsked(Period period) => asked.where((p) => p == period).length;
   DateTime? liveTime;
   double? capacity = 10.4;
   ApiException? capacityFailure;
@@ -52,6 +61,8 @@ class FakeFox implements BatterySource {
   @override
   Future<FoxReport> report(Period period) async {
     calls++;
+    asked.add(period);
+    if (failing.contains(period)) throw const NetworkApiException(ApiService.foxEss);
     final gridImport = period.kind == PeriodKind.month ? period.start.month / 10 : 0.5;
     return foxReport(length: period.length, gridImport: gridImport, unknown: unknown);
   }
@@ -125,11 +136,11 @@ void main() {
     await repository().period(day);
     now = now.add(const Duration(minutes: 1));
     await repository().period(day);
-    expect(solar.calls, 1);
+    expect(solar.timesAsked(day), 1);
 
     now = now.add(const Duration(minutes: 2));
     await repository().period(day);
-    expect(solar.calls, 2);
+    expect(solar.timesAsked(day), 2);
   });
 
   test('a period saved a day after its end is never read again', () async {
@@ -138,8 +149,8 @@ void main() {
     now = DateTime(2026, 9);
     await repository().period(day);
 
-    expect(solar.calls, 1);
-    expect(fox.calls, 1);
+    expect(solar.timesAsked(day), 1);
+    expect(fox.timesAsked(day), 1);
   });
 
   test('a period saved before its end is read again', () async {
@@ -147,7 +158,7 @@ void main() {
     now = DateTime(2026, 9);
     await repository().period(day);
 
-    expect(solar.calls, 2);
+    expect(solar.timesAsked(day), 2);
   });
 
   test('does not save an answer without data', () async {
@@ -156,15 +167,15 @@ void main() {
     await repository().period(day);
     await repository().period(day);
 
-    expect(solar.calls, 2);
+    expect(solar.timesAsked(day), 2);
   });
 
   test('keeps different plants apart', () async {
     await repository().period(day);
     await repository(solarId: '2').period(day);
 
-    expect(solar.calls, 2);
-    expect(fox.calls, 1);
+    expect(solar.timesAsked(day), 2);
+    expect(fox.timesAsked(day), 1);
   });
 
   test('ignores a damaged saved reading', () async {
@@ -174,7 +185,7 @@ void main() {
     }
 
     expect((await repository().period(day)).solar.value, hasLength(24));
-    expect(solar.calls, 2);
+    expect(solar.timesAsked(day), 2);
   });
 
   test('a service that is not configured is neither a value nor an error', () async {
@@ -236,8 +247,8 @@ void main() {
     now = now.add(const Duration(hours: 1));
     await repository().period(day);
 
-    expect(solar.calls, 2);
-    expect(fox.calls, 2);
+    expect(solar.timesAsked(day), 2);
+    expect(fox.timesAsked(day), 2);
   });
 
   test('an empty answer does not hide what was saved', () async {
@@ -382,4 +393,55 @@ void main() {
       expect((await repository().batteryCapacity()).value, 10.4);
     });
   });
+
+  test('a day takes its totals from the month', () async {
+    now = DateTime(2026, 9);
+
+    final total = (await repository().period(day)).total!;
+
+    expect(total.production, 1);
+    expect(total.slot!.gridImport, 0.7, reason: 'what the July report says');
+  });
+
+  test('a day whose month cannot be read has no FoxESS totals', () async {
+    now = DateTime(2026, 9);
+    fox.failing = {Period.month(day.start)};
+
+    final reading = await repository().period(day);
+
+    expect(reading.total?.slot, isNull);
+    expect(reading.fox.value, isNotNull);
+  });
+
+  test('a month saved after the day ended still gives its totals', () async {
+    now = DateTime(2026, 7, 2, 9);
+    await repository().period(day);
+    now = now.add(const Duration(hours: 1));
+    solar.failure = _offline;
+    fox.failing = {Period.month(day.start)};
+
+    final total = (await repository().period(day)).total;
+
+    expect(total?.production, 1);
+    expect(total?.slot?.gridImport, 0.7);
+  });
+
+  test('a day without a monthly production uses its hours, if all are known', () async {
+    now = DateTime(2026, 9);
+    solar.withoutTotals = true;
+    expect((await repository().period(day)).total?.slot?.production, 24);
+
+    solar.unknown = {3};
+    store = InMemoryKeyValueStore();
+    expect((await repository().period(day)).total?.slot, isNull);
+  });
+
+  test('a month saved during the day does not overrule the hours', () async {
+    await repository().period(Period.month(day.start));
+    now = now.add(const Duration(hours: 1));
+    fox.failing = {Period.month(day.start)};
+
+    expect((await repository().period(day)).total?.slot, isNull);
+  });
+
 }

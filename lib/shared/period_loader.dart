@@ -21,7 +21,13 @@ class PeriodLoader extends ConsumerWidget {
       // While the plant changes the old value belongs to another one.
       AsyncValue(value: final reading?, isReloading: false) => builder(
           reading,
-          PeriodEnergy.merge(period, solar: reading.solar.value, fox: reading.fox.value, now: now),
+          PeriodEnergy.merge(
+            period,
+            solar: reading.solar.value,
+            fox: reading.fox.value,
+            total: reading.total,
+            now: now,
+          ),
           now,
         ),
       AsyncError() => MessageView(
