@@ -49,6 +49,33 @@ void main() {
     expect(_field('Password SolarEdge'), findsOneWidget);
   });
 
+  testWidgets('says where to find each credential, with the steps only on request', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('Quella con cui entri nell\'app mySolarEdge'), findsOneWidget);
+    expect(find.text('La stessa dell\'app mySolarEdge'), findsOneWidget);
+    expect(find.textContaining('/site/1234567/'), findsNothing);
+
+    await tester.tap(find.text('Dove trovo questi dati?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('/site/1234567/'), findsOneWidget);
+
+    await tester.tap(find.text('Dove trovo la chiave?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('developer-eu.foxesscloud.com/apiKeys'), findsOneWidget);
+    expect(find.textContaining('Generate API Key'), findsOneWidget);
+  });
+
+  testWidgets('the steps fit a small phone with very large text', (tester) async {
+    await pumpApp(tester, textScale: 2, size: const Size(340, 640));
+    for (final question in ['Dove trovo questi dati?', 'Dove trovo la chiave?']) {
+      await tester.ensureVisible(find.text(question));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(question));
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('wants at least one service, and a complete SolarEdge login', (tester) async {
     await pumpApp(tester);
 

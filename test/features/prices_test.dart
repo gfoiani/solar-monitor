@@ -72,6 +72,30 @@ void main() {
     expect(find.text('7,50 €'), findsWidgets);
   });
 
+  testWidgets('says where to read each price', (tester) async {
+    await pumpApp(
+      tester,
+      settings: bothAccounts,
+      repository: FakePlantRepository(onPeriod: _reading),
+      textScale: 2,
+      size: const Size(340, 640),
+    );
+    await _openPrices(tester);
+    await _tap(tester, find.text('Imposta i prezzi'));
+    expect(find.textContaining('Scontrino dell\'energia'), findsNothing);
+
+    for (final (question, answer) in [
+      ('Dove lo trovo in bolletta?', 'Scontrino dell\'energia'),
+      ('Come lo calcolo?', 'Area Clienti'),
+    ]) {
+      await tester.ensureVisible(find.text(question));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text(question));
+      expect(find.textContaining(answer), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a price can start in another month', (tester) async {
     final store = await pumpApp(tester, settings: _with(PriceList.single(_old)));
     await _openPrices(tester);

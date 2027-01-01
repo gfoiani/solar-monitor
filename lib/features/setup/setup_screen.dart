@@ -11,9 +11,26 @@ import '../../core/data/key_value_store.dart';
 import '../../providers.dart';
 import '../../shared/section_card.dart';
 import '../../shared/storage_guard.dart';
+import '../../shared/where_to_find.dart';
 import 'disconnect_button.dart';
 
 const _keepsSaved = 'Già salvata: lascia vuoto per non cambiarla.';
+
+const _solarEdgeSteps = [
+  'Email e password sono quelle con cui entri nell\'app mySolarEdge.',
+  'Per il Site ID apri monitoring.solaredge.com nel browser, meglio da un computer, ed entra con la '
+      'stessa email e password.',
+  'Guarda l\'indirizzo in alto: il Site ID è il numero dopo «site». Per esempio, in /site/1234567/ è 1234567.',
+  'Se non lo trovi, chiedilo a chi ha installato l\'impianto.',
+];
+
+const _foxEssSteps = [
+  'Nel browser di questo telefono apri\ndeveloper-eu.foxesscloud.com/apiKeys',
+  'Entra con lo stesso account dell\'app FoxCloud.',
+  'Premi «Generate API Key», copia subito la chiave e incollala qui: dopo potresti non rivederla per intero.',
+  'Se ne hai già una, usa quella: crearne un\'altra può disattivarla.',
+  'Trattala come una password: non mandarla a nessuno.',
+];
 
 /// Collects the credentials and saves them only after both services accepted them.
 class SetupScreen extends ConsumerStatefulWidget {
@@ -157,7 +174,11 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                       keyboardType: TextInputType.emailAddress,
                       autocorrect: false,
                       enableIMEPersonalizedLearning: false,
-                      decoration: const InputDecoration(labelText: 'Email SolarEdge'),
+                      decoration: const InputDecoration(
+                        labelText: 'Email SolarEdge',
+                        hintText: 'nome@esempio.it',
+                        helperText: 'Quella con cui entri nell\'app mySolarEdge',
+                      ),
                       validator: _required,
                     ),
                     _SecretField(
@@ -165,7 +186,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                       isEnabled: !_isBusy,
                       label: 'Password SolarEdge',
                       secretName: 'password',
-                      help: _current?.solarEdge == null ? null : _keepsSaved,
+                      help: _current?.solarEdge == null ? 'La stessa dell\'app mySolarEdge' : _keepsSaved,
                       validator: (_) => _required(_effectivePassword),
                     ),
                     TextFormField(
@@ -174,6 +195,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
                         labelText: 'Site ID SolarEdge',
+                        hintText: 'Per esempio 1234567',
                         helperText: 'Il numero nell\'indirizzo di monitoring.solaredge.com dopo l\'accesso',
                       ),
                       validator: (text) =>
@@ -182,6 +204,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                               ? 'È un numero, senza lettere'
                               : null),
                     ),
+                    const WhereToFind(question: 'Dove trovo questi dati?', steps: _solarEdgeSteps),
                     if (_canDisconnect) DisconnectButton(service: ApiService.solarEdge, isEnabled: !_isBusy),
                   ],
                 ),
@@ -198,11 +221,12 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                       secretName: 'chiave',
                       help: _current?.foxEss != null
                           ? _keepsSaved
-                          : 'Si crea su developer-eu.foxesscloud.com/apiKeys. Puoi aggiungerla anche dopo.',
+                          : 'Si crea sul sito di FoxESS. Puoi aggiungerla anche dopo.',
                       validator: (_) => _hasFoxEss && !FoxEssClient.isValidKey(_effectiveKey)
                           ? 'Contiene caratteri non validi: copiala di nuovo'
                           : null,
                     ),
+                    const WhereToFind(question: 'Dove trovo la chiave?', steps: _foxEssSteps),
                     if (_canDisconnect) DisconnectButton(service: ApiService.foxEss, isEnabled: !_isBusy),
                   ],
                 ),

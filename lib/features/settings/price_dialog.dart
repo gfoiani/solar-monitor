@@ -3,12 +3,30 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/energy/period.dart';
 import '../../core/energy/prices.dart';
 import '../../shared/format.dart';
+import '../../shared/where_to_find.dart';
 
 // Far above any real price: catches cents typed as euros.
 const _maxPrice = 2;
 
 // A new contract is often known before it starts.
 const _monthsAhead = 12;
+
+// Fixed charges stay out of the price: the plant does not save them. The names are those that
+// ARERA, the Italian regulator, prescribes for every bill since July 2025.
+const _buySteps = [
+  'Apri l\'ultima bolletta della luce e cerca il riquadro «Scontrino dell\'energia», di solito a pagina 2.',
+  'Alla voce «Quota consumi» leggi il prezzo medio, in €/kWh.',
+  'Le imposte sono a parte. Per contare anche l\'IVA aggiungi il 10%: 0,20 diventa 0,22.',
+  'Se il riquadro non c\'è, dividi la spesa per i consumi, senza le quote fisse, per i kWh della bolletta.',
+];
+
+const _sellSteps = [
+  'Di solito paga il GSE, non il fornitore della bolletta. Trovi i pagamenti nell\'Area Clienti di gse.it '
+      'e sull\'estratto conto.',
+  'Somma quelli di un anno intero.',
+  'Dividi per i kWh venduti in quell\'anno: li vedi qui in Storico, Anno, alla voce «Venduta alla rete».',
+  'Per esempio, 150 € per 1.500 kWh fanno 0,10.',
+];
 
 /// Asks for a price and the month it starts. [initial] is the one to correct, if any;
 /// [others] are those it stands next to. The first of all has no month: it covers
@@ -96,36 +114,44 @@ class _PriceDialogState extends State<_PriceDialog> {
     scrollable: true,
     content: Form(
       key: _form,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 16,
-        children: [
-          if (_changesThePast)
-            const Text(
-              'Cambia anche il calcolo dei mesi passati che usano questo prezzo. Se invece il '
-              'prezzo è cambiato da poco, annulla e aggiungine uno nuovo.',
+      child: SizedBox(
+        // Or opening the steps would change the width of the dialog.
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 16,
+          children: [
+            if (_changesThePast)
+              const Text(
+                'Cambia anche il calcolo dei mesi passati che usano questo prezzo. Se invece il '
+                'prezzo è cambiato da poco, annulla e aggiungine uno nuovo.',
+              ),
+            if (!_isFirst)
+              _MonthField(
+                month: _month,
+                last: Period.month(DateTime(widget.now.year, widget.now.month + _monthsAhead)),
+                note: _monthNote,
+                onChanged: (month) => setState(() => _month = month),
+              ),
+            _PriceField(
+              controller: _buy,
+              label: 'Quanto paghi',
+              example: '0,25',
+              help: 'Il prezzo medio della «Quota consumi» in bolletta. Vale anche se hai le fasce.',
+              validator: _validate,
             ),
-          if (!_isFirst)
-            _MonthField(
-              month: _month,
-              last: Period.month(DateTime(widget.now.year, widget.now.month + _monthsAhead)),
-              note: _monthNote,
-              onChanged: (month) => setState(() => _month = month),
+            const WhereToFind(question: 'Dove lo trovo in bolletta?', steps: _buySteps),
+            _PriceField(
+              controller: _sell,
+              label: 'Quanto ti pagano',
+              help: 'Per l\'energia che mandi alla rete. Scrivi 0 se non ti pagano nulla.',
+              example: '0,10',
+              validator: _validate,
             ),
-          _PriceField(
-            controller: _buy,
-            label: 'Quanto paghi',
-            help: 'Totale della bolletta diviso per i kWh. Se hai le fasce, usa la media.',
-            validator: _validate,
-          ),
-          _PriceField(
-            controller: _sell,
-            label: 'Quanto ti pagano',
-            help: 'Per l\'energia che mandi alla rete. Scrivi 0 se non ti pagano nulla.',
-            validator: _validate,
-          ),
-        ],
+            const WhereToFind(question: 'Come lo calcolo?', steps: _sellSteps),
+          ],
+        ),
       ),
     ),
     actions: [
@@ -180,10 +206,17 @@ class _MonthField extends StatelessWidget {
 }
 
 class _PriceField extends StatelessWidget {
-  const _PriceField({required this.controller, required this.label, required this.help, required this.validator});
+  const _PriceField({
+    required this.controller,
+    required this.label,
+    required this.example,
+    required this.help,
+    required this.validator,
+  });
 
   final TextEditingController controller;
   final String label;
+  final String example;
   final String help;
   final FormFieldValidator<String> validator;
 
@@ -191,7 +224,12 @@ class _PriceField extends StatelessWidget {
   Widget build(BuildContext context) => TextFormField(
     controller: controller,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    decoration: InputDecoration(labelText: label, helperText: help, suffixText: '€/kWh'),
+    decoration: InputDecoration(
+      labelText: label,
+      hintText: 'Per esempio $example',
+      helperText: help,
+      suffixText: '€/kWh',
+    ),
     validator: validator,
   );
 }

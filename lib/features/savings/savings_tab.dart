@@ -25,8 +25,8 @@ class SavingsTab extends ConsumerWidget {
       return MessageView(
         icon: Icons.euro,
         message:
-            'Per calcolare il risparmio servono due prezzi, che trovi in bolletta: '
-            'quanto paghi l\'energia e quanto ti pagano quella che vendi.',
+            'Per calcolare il risparmio servono due prezzi: quanto paghi l\'energia, che trovi in '
+            'bolletta, e quanto ti pagano quella che vendi.',
         actionLabel: 'Imposta i prezzi',
         onAction: () => addFirstPrice(context, ref),
       );
