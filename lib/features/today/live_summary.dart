@@ -23,6 +23,25 @@ String? describeLive(LiveFlow flow) {
   return isSunny ? 'Il sole copre tutti i consumi.' : null;
 }
 
+enum PanelsState { producing, idle }
+
+/// Null when the production is unknown.
+PanelsState? panelsOf(LiveFlow flow) => switch (flow.production) {
+      null => null,
+      final production => _isOn(production) ? PanelsState.producing : PanelsState.idle,
+    };
+
+/// Where the house takes its energy: [own] is from the panels and the battery.
+enum SupplyState { own, mixed, grid }
+
+/// Null when the exchange with the grid is unknown.
+SupplyState? supplyOf(LiveFlow flow) {
+  final bought = flow.gridImport;
+  if (bought == null) return null;
+  if (!_isOn(bought)) return SupplyState.own;
+  return _isOn(flow.production) || _isOn(flow.batteryDischarge) ? SupplyState.mixed : SupplyState.grid;
+}
+
 String? describeBattery(LiveFlow flow) => switch ((flow.batteryCharge, flow.batteryDischarge)) {
       (final charge?, _) when _isOn(charge) => 'si carica',
       (_, final discharge?) when _isOn(discharge) => 'si scarica',

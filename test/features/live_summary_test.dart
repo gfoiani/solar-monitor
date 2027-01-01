@@ -30,4 +30,28 @@ void main() {
   test('says nothing when a value is unknown', () {
     expect(describeLive(const LiveFlow(production: 1)), isNull);
   });
+
+  test('the panels are on, off or unknown', () {
+    expect(panelsOf(_flow(sun: 1)), PanelsState.producing);
+    expect(panelsOf(_flow(sun: 0.02)), PanelsState.idle);
+    expect(panelsOf(const LiveFlow()), isNull);
+  });
+
+  test('the house runs on its own energy, on the grid, or on both', () {
+    expect(supplyOf(_flow(sun: 2)), SupplyState.own);
+    expect(supplyOf(_flow(discharge: 1)), SupplyState.own);
+    expect(supplyOf(_flow(sun: 3, sold: 1)), SupplyState.own);
+    expect(supplyOf(_flow(sun: 1, bought: 0.02)), SupplyState.own);
+    expect(supplyOf(_flow(bought: 1)), SupplyState.grid);
+    expect(supplyOf(_flow(sun: 1, bought: 1)), SupplyState.mixed);
+    expect(supplyOf(_flow(discharge: 1, bought: 1)), SupplyState.mixed);
+  });
+
+  test('a battery that charges from the grid is no help to the house', () {
+    expect(supplyOf(_flow(bought: 3, charge: 2)), SupplyState.grid);
+  });
+
+  test('without the grid meter the supply is unknown, not its own', () {
+    expect(supplyOf(const LiveFlow(production: 2)), isNull);
+  });
 }

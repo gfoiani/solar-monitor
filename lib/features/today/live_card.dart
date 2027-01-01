@@ -10,6 +10,7 @@ import '../../shared/format.dart';
 import '../../shared/section_card.dart';
 import '../../shared/stat_tile.dart';
 import 'live_age.dart';
+import 'live_badges.dart';
 import 'live_summary.dart';
 
 /// What the plant is doing now. Values too old to be "now" are left out.
@@ -68,6 +69,7 @@ class _LiveValues extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        LiveBadges(flow: flow),
         if (sentence != null) ...[
           Text(sentence, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 18),
