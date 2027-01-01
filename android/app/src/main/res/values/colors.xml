@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The same as in lib/shared/energy_colors.dart. -->
+    <color name="sun">#F2A600</color>
+    <color name="battery">#00B894</color>
+    <color name="battery_case">#F5F3EE</color>
+    <color name="icon_background">#F5F3EE</color>
+    <color name="app_background">#F5F3EE</color>
+</resources>
