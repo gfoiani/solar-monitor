@@ -12,6 +12,9 @@ const _wholeFrom = 100;
 // Bills carry prices up to the sixth.
 const _priceDecimals = 6;
 
+// 'lun.' in French.
+const _longestShortName = 4;
+
 const _minus = '−';
 
 /// Writes numbers, amounts and dates the way the language and the country of the user do.
@@ -46,6 +49,9 @@ final class Formats {
 
   String money(double value, Currency currency) =>
       '${_sign(value, currency.decimals)}${_withSymbol(_digits(value, currency.decimals), currency)}';
+
+  /// A round amount, like a limit.
+  String wholeMoney(int value, Currency currency) => _withSymbol(number(value.toDouble(), 0), currency);
 
   /// A price per kWh with all its decimals, but at least two.
   String price(double value) => _plainSpaces(
@@ -112,10 +118,16 @@ final class Formats {
   /// The short name of one step, for the axis of a chart.
   String axis(PeriodKind kind, DateTime bucket) => switch (kind) {
     PeriodKind.day => '${bucket.hour}',
-    PeriodKind.week => DateFormat.E(_locale).format(bucket),
+    PeriodKind.week => _shortWeekday(bucket),
     PeriodKind.month => '${bucket.day}',
     PeriodKind.year => DateFormat('LLLLL', _locale).format(bucket),
   };
+
+  /// European Portuguese has no short names of its own: whole ones would overlap.
+  String _shortWeekday(DateTime day) {
+    final name = DateFormat.E(_locale).format(day);
+    return name.length > _longestShortName ? name.substring(0, 3) : name;
+  }
 
   /// On 24 hours everywhere, like the axis of the chart.
   String time(DateTime time) => DateFormat('HH:mm', _locale).format(time);
@@ -128,5 +140,7 @@ final class Formats {
 /// Reads a number typed with a comma or a dot, whatever the language.
 double? parseDecimal(String text) {
   final value = double.tryParse(text.trim().replaceAll(',', '.'));
-  return value != null && value.isFinite ? value : null;
+  if (value == null || !value.isFinite) return null;
+  // '-0' would be written back with its sign.
+  return value == 0 ? 0 : value;
 }

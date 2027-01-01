@@ -102,15 +102,22 @@ class _Legend extends StatelessWidget {
 }
 
 class LegendDot extends StatelessWidget {
-  const LegendDot({super.key, required this.color});
+  const LegendDot({super.key, required this.color, this.isFilled = true});
 
   final Color color;
+
+  /// Only the outline stands for something that is not shown.
+  final bool isFilled;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: 12,
     child: DecoratedBox(
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+      decoration: BoxDecoration(
+        color: isFilled ? color : null,
+        border: Border.all(color: color, width: 2),
+        borderRadius: BorderRadius.circular(3),
+      ),
     ),
   );
 }

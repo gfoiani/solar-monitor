@@ -34,7 +34,23 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   final _apiKey = TextEditingController();
 
   bool _isBusy = false;
-  String? _problem;
+
+  /// Put into words on screen, where the language can still change.
+  String Function(AppLocalizations texts)? _problem;
+
+  bool _wasChecked = false;
+  Locale? _locale;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final locale = Localizations.localeOf(context);
+    final hasChanged = _locale != null && _locale != locale;
+    _locale = locale;
+    if (!hasChanged || !_wasChecked) return;
+    // The fields keep the words of their last check.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _form.currentState?.validate());
+  }
 
   @override
   void dispose() {
@@ -65,10 +81,11 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   AppLocalizations get _texts => AppLocalizations.of(context);
 
   Future<void> _submit() async {
+    _wasChecked = true;
     final isValid = _form.currentState?.validate() ?? false;
     if (!isValid) return setState(() => _problem = null);
     if (!_hasSolarEdge && !_hasFoxEss) {
-      return setState(() => _problem = _texts.fillOneService);
+      return setState(() => _problem = (texts) => texts.fillOneService);
     }
     setState(() {
       _isBusy = true;
@@ -78,9 +95,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       final settings = await _checkedSettings();
       if (settings != null && mounted) await _save(settings);
     } on StorageException catch (e) {
-      if (mounted) setState(() => _problem = describeStorageFailure(e, _texts));
+      if (mounted) setState(() => _problem = (texts) => describeStorageFailure(e, texts));
     } on ApiException catch (e) {
-      if (mounted) setState(() => _problem = describeApiFailure(e, _texts));
+      if (mounted) setState(() => _problem = (texts) => describeApiFailure(e, texts));
     } finally {
       if (mounted) setState(() => _isBusy = false);
     }
@@ -226,7 +243,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                   ],
                 ),
               ),
-              if (problem != null) NoticeCard(message: problem, isProblem: true),
+              if (problem != null) NoticeCard(message: problem(texts), isProblem: true),
               FilledButton(
                 onPressed: _isBusy ? null : _submit,
                 child: Padding(

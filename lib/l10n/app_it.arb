@@ -324,6 +324,7 @@
   "gridIdle": "nessuno scambio",
   "todaySoFar": "Oggi finora",
   "touchChart": "Tocca il grafico per leggere i valori",
+  "showWholeChart": "Mostra tutto il grafico",
   "produced": "Prodotta",
   "@produced": {
     "description": "Said of energy."
@@ -339,6 +340,17 @@
         "type": "String"
       },
       "produced": {
+        "type": "String"
+      }
+    }
+  },
+  "chartConsumed": "{step}: consumata {consumed}",
+  "@chartConsumed": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "consumed": {
         "type": "String"
       }
     }
@@ -533,6 +545,7 @@
       }
     }
   },
+  "failureNoCode": "errore del servizio (codice assente).",
   "failureNoData": "non ha mandato nessun dato.",
   "failureNoInverter": "in questo account non c'è nessun inverter.",
   "storageFailure": "Il telefono non riesce a usare la sua memoria protetta. Riavvialo e riprova.",

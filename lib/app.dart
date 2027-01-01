@@ -10,20 +10,40 @@ import 'shared/energy_colors.dart';
 import 'shared/message_view.dart';
 import 'shared/resolve_locale.dart';
 
-class SolarMonitorApp extends ConsumerWidget {
+class SolarMonitorApp extends ConsumerStatefulWidget {
   const SolarMonitorApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SolarMonitorApp> createState() => _SolarMonitorAppState();
+}
+
+class _SolarMonitorAppState extends ConsumerState<SolarMonitorApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// The phone also says how to write dates and numbers in a chosen language.
+  @override
+  void didChangeLocales(List<Locale>? locales) => setState(() {});
+
+  @override
+  Widget build(BuildContext context) {
     final language = ref.watch(languageProvider);
-    final chosen = language.value;
     final phone = View.of(context).platformDispatcher.locales;
     return MaterialApp(
       title: 'Solar Monitor',
       debugShowCheckedModeBanner: false,
-      // Null follows the phone, also when its language changes while the app is open.
-      locale: chosen == null ? null : resolveLocale(phone, chosen: chosen),
-      localeListResolutionCallback: (locales, _) => resolveLocale(locales ?? const []),
+      locale: resolveLocale(phone, chosen: language.value),
+      // Already resolved: Flutter alone would drop the country.
+      localeListResolutionCallback: (locales, _) => locales?.firstOrNull,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: appTheme(Brightness.light),

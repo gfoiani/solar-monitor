@@ -4,7 +4,7 @@ import '../l10n/app_localizations.dart';
 
 /// What a failure of a service means for the user, after the name of the service.
 String describeApiFailure(ApiException error, AppLocalizations texts) {
-  final code = error.code == null ? '?' : '${error.code}';
+  final code = error.code;
   return texts.serviceSays(error.service.label, switch (error.failure) {
     ApiFailure.wrongLogin => texts.failureWrongLogin,
     ApiFailure.refusedBefore => texts.failureRefusedBefore,
@@ -16,8 +16,8 @@ String describeApiFailure(ApiException error, AppLocalizations texts) {
     ApiFailure.unreachable => texts.failureUnreachable,
     ApiFailure.invalidRequest => texts.failureInvalidRequest,
     ApiFailure.unrecognizedAnswer => texts.failureUnrecognized,
-    ApiFailure.httpStatus => texts.failureHttp(code),
-    ApiFailure.errorCode => texts.failureCode(code),
+    ApiFailure.httpStatus => texts.failureHttp('$code'),
+    ApiFailure.errorCode => code == null ? texts.failureNoCode : texts.failureCode('$code'),
     ApiFailure.noData => texts.failureNoData,
     ApiFailure.noInverter => texts.failureNoInverter,
   });

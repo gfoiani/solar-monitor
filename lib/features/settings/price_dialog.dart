@@ -88,7 +88,7 @@ class _PriceDialogState extends State<_PriceDialog> {
     final price = parseDecimal(text ?? '');
     if (price != null && price >= 0 && price <= maxPrice) return null;
     final formats = Formats.of(context);
-    return formats.texts.priceInvalid('$maxPrice ${widget.currency.symbol}', formats.price(exampleBuy));
+    return formats.texts.priceInvalid(formats.wholeMoney(maxPrice, widget.currency), formats.price(exampleBuy));
   }
 
   void _save() {
