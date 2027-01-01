@@ -99,6 +99,9 @@ fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phon
 - **The repository is public.** No credentials, serial numbers, Site IDs or personal details in
   code, tests, docs, screenshots or commit messages. Screenshots use the sample data.
 - After a UI change, look at it on an emulator: tests do not notice an invisible bar.
+- **Branches follow git flow**, set up in `.gitflow`. `main` holds only what was released, work
+  goes on `develop` or on a `feature/` or `bugfix/` branch started from it, and an urgent fix of a
+  published version on `hotfix/`. Never commit to `main` directly. See docs/DEVELOPMENT.md.
 - Commit only when asked. Conventional Commits, no attribution trailer.
 
 ## What the real plant showed
