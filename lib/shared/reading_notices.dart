@@ -45,9 +45,12 @@ List<Widget> _sourceNotices(ApiService service, SourceReading<Object> reading, {
   final error = reading.error;
   final savedAt = reading.savedAt;
   if (error != null) {
-    final fallback = reading.value != null && savedAt != null
-        ? 'Vedi i dati salvati il ${formatDayTime(savedAt)}.'
-        : 'Per ora $whenMissing.';
+    final fallback = switch ((reading.value, savedAt)) {
+      (null, _) => 'Per ora $whenMissing.',
+      (_, final savedAt?) => 'Vedi i dati salvati il ${formatDayTime(savedAt)}.',
+      // Part of a week: the missing days are counted on their own.
+      _ => 'Vedi solo una parte dei dati.',
+    };
     return [NoticeCard(isProblem: true, message: '$error $fallback')];
   }
   return [
@@ -58,12 +61,12 @@ List<Widget> _sourceNotices(ApiService service, SourceReading<Object> reading, {
 
 String _steps(PeriodKind kind) => switch (kind) {
       PeriodKind.day => 'ore',
-      PeriodKind.month => 'giorni',
+      PeriodKind.week || PeriodKind.month => 'giorni',
       PeriodKind.year => 'mesi',
     };
 
 String _oneStep(PeriodKind kind) => switch (kind) {
       PeriodKind.day => 'un\'ora',
-      PeriodKind.month => 'un giorno',
+      PeriodKind.week || PeriodKind.month => 'un giorno',
       PeriodKind.year => 'un mese',
     };

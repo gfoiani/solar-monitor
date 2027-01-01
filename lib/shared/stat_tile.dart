@@ -32,7 +32,7 @@ class StatTile extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(value, style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w600)),
           ),
-          if (note != null) Text(note, style: text.bodySmall?.copyWith(color: muted)),
+          if (note != null && note.isNotEmpty) Text(note, style: text.bodySmall?.copyWith(color: muted)),
         ],
       ),
     );

@@ -39,7 +39,7 @@ class SavingsTab extends ConsumerWidget {
         PeriodPicker(
           period: period,
           kinds: const [PeriodKind.month, PeriodKind.year],
-          onChanged: ref.read(savingsPeriodProvider.notifier).select,
+          notifier: ref.read(savingsPeriodProvider.notifier),
         ),
         PeriodLoader(
           period: period,

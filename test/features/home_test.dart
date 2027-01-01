@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_monitor/core/api/api_exception.dart';
@@ -7,6 +8,7 @@ import 'package:solar_monitor/core/data/app_settings.dart';
 import 'package:solar_monitor/core/data/plant_repository.dart';
 import 'package:solar_monitor/core/energy/period.dart';
 import 'package:solar_monitor/core/energy/savings.dart';
+import 'package:solar_monitor/shared/energy_chart.dart';
 
 import '../fixtures.dart';
 import 'helpers.dart';
@@ -273,5 +275,224 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.bySemanticsLabel('Prodotta 1,0 kWh'), findsNWidgets(16));
+  });
+
+  Future<void> openHistory(WidgetTester tester, {String? kind, FakePlantRepository? repository}) async {
+    await pumpApp(
+      tester,
+      settings: bothAccounts,
+      repository: repository ?? FakePlantRepository(onPeriod: _reading),
+    );
+    await tester.tap(find.text('Storico'));
+    await tester.pumpAndSettle();
+    if (kind != null) {
+      await tester.tap(find.text(kind));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  testWidgets('history groups the chart by week', (tester) async {
+    await openHistory(tester, kind: 'Settimana');
+
+    expect(find.text('13 – 19 luglio 2026'), findsOneWidget);
+    expect(find.text('3,0 kWh'), findsWidgets, reason: 'Monday to Wednesday');
+    expect(find.text('lun'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Precedente'));
+    await tester.pumpAndSettle();
+    expect(find.text('6 – 12 luglio 2026'), findsOneWidget);
+  });
+
+  testWidgets('swiping the chart moves through time, never into the future', (tester) async {
+    await openHistory(tester, kind: 'Settimana');
+    final chart = find.byType(EnergyChart);
+
+    await tester.fling(chart, const Offset(250, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('6 – 12 luglio 2026'), findsOneWidget);
+
+    for (var i = 0; i < 2; i++) {
+      await tester.fling(chart, const Offset(-250, 0), 1000);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('13 – 19 luglio 2026'), findsOneWidget);
+  });
+
+  testWidgets('a date can be picked for a week too', (tester) async {
+    await openHistory(tester, kind: 'Settimana');
+
+    await tester.tap(find.text('13 – 19 luglio 2026'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('29 giugno – 5 luglio 2026'), findsOneWidget);
+  });
+
+  testWidgets('from this year to months it opens the current one', (tester) async {
+    await openHistory(tester, kind: 'Anno');
+
+    await tester.tap(find.text('Mese'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('luglio 2026'), findsOneWidget);
+  });
+
+  testWidgets('the battery shows its charge in kWh and its capacity', (tester) async {
+    await pumpApp(
+      tester,
+      settings: bothAccounts,
+      repository: FakePlantRepository(
+        onPeriod: _reading,
+        liveReading: const LiveReading(
+          solar: SourceReading(),
+          fox: SourceReading(value: FoxLive(batteryLevel: 65)),
+        ),
+        capacity: const SourceReading(value: 10.4),
+      ),
+    );
+
+    expect(find.text('65%'), findsOneWidget);
+    expect(find.textContaining('circa 6,8 di 10,4 kWh'), findsOneWidget);
+  });
+
+  testWidgets('without a current charge only the capacity is shown', (tester) async {
+    await pumpApp(
+      tester,
+      settings: bothAccounts,
+      repository: FakePlantRepository(onPeriod: _reading, capacity: const SourceReading(value: 10.4)),
+    );
+
+    expect(find.textContaining('capacità 10,4 kWh'), findsOneWidget);
+    expect(find.textContaining('circa'), findsNothing);
+  });
+
+  testWidgets('says when the capacity could not be read', (tester) async {
+    await pumpApp(
+      tester,
+      settings: bothAccounts,
+      repository: FakePlantRepository(
+        onPeriod: _reading,
+        capacity: const SourceReading(error: NetworkApiException(ApiService.foxEss)),
+      ),
+    );
+
+    expect(find.textContaining('Capacità della batteria non disponibile'), findsOneWidget);
+  });
+
+  testWidgets('a period without data can be swiped away', (tester) async {
+    await openHistory(
+      tester,
+      kind: 'Mese',
+      repository: FakePlantRepository(
+        onPeriod: (_) => const PeriodReading(
+          solar: SourceReading(error: NetworkApiException(ApiService.solarEdge)),
+          fox: SourceReading(error: NetworkApiException(ApiService.foxEss)),
+        ),
+      ),
+    );
+
+    await tester.fling(find.text('Prodotta'), const Offset(250, 0), 1000);
+    await tester.pumpAndSettle();
+
+    expect(find.text('giugno 2026'), findsOneWidget);
+  });
+
+  testWidgets('a partly readable week names no saved date that does not exist', (tester) async {
+    await openHistory(
+      tester,
+      kind: 'Settimana',
+      repository: FakePlantRepository(
+        onPeriod: (p) => PeriodReading(
+          solar: SourceReading(
+            value: _reading(p).solar.value!.skip(1).toList(),
+            error: const NetworkApiException(ApiService.solarEdge),
+          ),
+          fox: _reading(p).fox,
+        ),
+      ),
+    );
+
+    expect(find.textContaining('SolarEdge: servizio non raggiungibile.'), findsOneWidget);
+    expect(find.textContaining('salvati'), findsNothing);
+    expect(find.textContaining('la produzione non è disponibile'), findsNothing);
+    expect(find.textContaining('Manca un giorno'), findsOneWidget);
+  });
+
+  testWidgets('touching the chart shows the nearest day, and keeps showing it', (tester) async {
+    await openHistory(tester, kind: 'Settimana');
+    final chart = tester.getRect(find.byType(BarChart));
+    final lastSlot = chart.right - 5;
+    final firstSlot = chart.left + chartAxisWidth + 7;
+    final slot = (lastSlot - firstSlot) / 6;
+
+    // A little before Tuesday, high above its bars.
+    await tester.tapAt(Offset(firstSlot + slot * 0.7, chart.top + 5));
+    await tester.pumpAndSettle();
+    expect(find.text('martedì 14: prodotta 1,0 kWh, consumata 1,0 kWh'), findsOneWidget);
+
+    await tester.tapAt(Offset(lastSlot, chart.center.dy));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('mercoledì 15: '), findsOneWidget, reason: 'Sunday is still to come');
+
+    await tester.tap(find.byTooltip('Precedente'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('mercoledì'), findsNothing, reason: 'another week, nothing touched yet');
+  });
+
+  testWidgets('each of the thin bars of a month can be read', (tester) async {
+    await openHistory(tester, kind: 'Mese');
+    await tester.tap(find.byTooltip('Precedente'));
+    await tester.pumpAndSettle();
+    final chart = tester.getRect(find.byType(BarChart));
+    final groups = tester.widget<BarChart>(find.byType(BarChart)).data.barGroups;
+    final half = groups.first.width / 2;
+    final slot = (chart.width - chartAxisWidth - 2 * half) / 29;
+
+    for (final day in [1, 2, 17, 30]) {
+      await tester.tapAt(Offset(chart.left + chartAxisWidth + half + slot * (day - 1), chart.center.dy));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('$day giugno: '), findsOneWidget);
+    }
+  });
+
+  testWidgets('coming back to the app tries again to read the capacity', (tester) async {
+    final repository = FakePlantRepository(
+      onPeriod: _reading,
+      capacity: const SourceReading(error: NetworkApiException(ApiService.foxEss)),
+    );
+    await pumpApp(tester, settings: bothAccounts, repository: repository);
+
+    repository.capacity = const SourceReading(value: 10.4);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('capacità 10,4 kWh'), findsOneWidget);
+  });
+
+  testWidgets('thousands stay on one line on the axis of a year', (tester) async {
+    await openHistory(
+      tester,
+      kind: 'Anno',
+      repository: FakePlantRepository(
+        onPeriod: (p) => PeriodReading(
+          solar: SourceReading(
+            savedAt: testNow,
+            value: [for (final b in p.buckets) SiteEnergyReading(start: b, production: 1500)],
+          ),
+          fox: const SourceReading(),
+        ),
+      ),
+    );
+
+    expect(tester.getSize(find.text('2.000')).height, tester.getSize(find.text('500')).height);
   });
 }

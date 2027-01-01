@@ -26,7 +26,14 @@ Future<void> main(List<String> args) async {
     final solar = await _attempt('SolarEdge', () => _readSolarEdge(env, client, day));
     final fox = await _attempt('FoxESS', () => _readFoxEss(env, client, day));
     if (solar == null && fox == null) return _fail('Nessun dato letto.');
-    stdout.writeln('\n${buildProbeReport(day: day, solar: solar, fox: fox?.report, secondMeter: fox?.secondMeter)}');
+    final report = buildProbeReport(
+      day: day,
+      solar: solar,
+      fox: fox?.report,
+      secondMeter: fox?.secondMeter,
+      batteryCapacity: fox?.capacity,
+    );
+    stdout.writeln('\n$report');
   } finally {
     client.close();
   }
@@ -43,7 +50,7 @@ Future<List<SiteEnergyReading>?> _readSolarEdge(Map<String, String> env, http.Cl
   return SolarEdgeClient(email: email, password: password, siteId: siteId, client: client).energy(Period.day(day));
 }
 
-typedef _FoxReading = ({FoxReport report, List<double>? secondMeter});
+typedef _FoxReading = ({FoxReport report, List<double>? secondMeter, double? capacity});
 
 Future<_FoxReading?> _readFoxEss(Map<String, String> env, http.Client client, DateTime day) async {
   final apiKey = env['FOXESS_API_KEY'] ?? '';
@@ -57,7 +64,8 @@ Future<_FoxReading?> _readFoxEss(Map<String, String> env, http.Client client, Da
 
   final report = await fox.report(serial, Period.day(day));
   final secondMeter = await _attempt('FoxESS, sensore CT2', () => fox.powerSamples(serial, 'meterPower2', day));
-  return (report: report, secondMeter: secondMeter);
+  final capacity = await _attempt('FoxESS, capacità della batteria', () => fox.capacityKwh(serial));
+  return (report: report, secondMeter: secondMeter, capacity: capacity);
 }
 
 Future<String?> _chooseDevice(FoxEssClient fox, String configured) async {

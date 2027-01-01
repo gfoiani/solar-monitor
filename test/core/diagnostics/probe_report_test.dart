@@ -39,6 +39,14 @@ void main() {
   });
 
   group('buildProbeReport', () {
+    test('says the capacity of the battery, or that it is unknown', () {
+      String report(double? capacity) =>
+          buildProbeReport(day: _day, solar: null, fox: _fox(), secondMeter: null, batteryCapacity: capacity);
+
+      expect(report(10.4), contains('capacità nominale: 10,40 kWh'));
+      expect(report(null), contains('capacità nominale: n.d.'));
+    });
+
     test('compares FoxESS consumption with the recalculated one', () {
       final text = buildProbeReport(day: _day, solar: _solar, fox: _fox(), secondMeter: [0]);
 

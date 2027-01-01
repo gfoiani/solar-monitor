@@ -1,4 +1,5 @@
 import '../../core/energy/live_flow.dart';
+import '../../shared/format.dart';
 
 // Below this, in kW, a reading is meter noise.
 const _noiseKw = 0.05;
@@ -26,6 +27,14 @@ String? describeBattery(LiveFlow flow) => switch ((flow.batteryCharge, flow.batt
       (final charge?, _) when _isOn(charge) => 'si carica',
       (_, final discharge?) when _isOn(discharge) => 'si scarica',
       (_?, _?) => 'ferma',
+      _ => null,
+    };
+
+/// How much energy the battery holds. [capacity] is the nominal one, so the charge is rough.
+String? describeCharge({required double? level, required double? capacity}) => switch ((level, capacity)) {
+      (final level?, final capacity?) =>
+        'circa ${formatNumber(capacity * level / 100, 1)} di ${formatNumber(capacity, 1)} kWh',
+      (null, final capacity?) => 'capacità ${formatNumber(capacity, 1)} kWh',
       _ => null,
     };
 

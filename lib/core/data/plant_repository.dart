@@ -33,4 +33,7 @@ final class LiveReading {
 abstract interface class PlantRepository {
   Future<PeriodReading> period(Period period);
   Future<LiveReading> live();
+
+  /// Nominal capacity of the battery in kWh.
+  Future<SourceReading<double>> batteryCapacity();
 }

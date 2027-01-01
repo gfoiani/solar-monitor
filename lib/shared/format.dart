@@ -35,13 +35,25 @@ double? parseDecimal(String text) {
 
 String formatPeriod(Period period) => switch (period.kind) {
       PeriodKind.day => '${_weekdays[period.start.weekday - 1]} ${_dayMonth(period.start)} ${period.start.year}',
+      PeriodKind.week => _dayRange(period.buckets.first, period.buckets.last),
       PeriodKind.month => '${_months[period.start.month - 1]} ${period.start.year}',
       PeriodKind.year => '${period.start.year}',
     };
 
+/// Says the month and the year only once when they are the same.
+String _dayRange(DateTime first, DateTime last) {
+  final start = switch ((first.year == last.year, first.month == last.month)) {
+    (true, true) => '${first.day}',
+    (true, false) => _dayMonth(first),
+    (false, _) => '${_dayMonth(first)} ${first.year}',
+  };
+  return '$start – ${_dayMonth(last)} ${last.year}';
+}
+
 /// The full name of one step of [kind], for tables and tooltips.
 String formatBucket(PeriodKind kind, DateTime bucket) => switch (kind) {
       PeriodKind.day => 'ore ${bucket.hour}',
+      PeriodKind.week => '${_weekdays[bucket.weekday - 1]} ${bucket.day}',
       PeriodKind.month => _dayMonth(bucket),
       PeriodKind.year => _months[bucket.month - 1],
     };
@@ -49,6 +61,7 @@ String formatBucket(PeriodKind kind, DateTime bucket) => switch (kind) {
 /// The short name of one step, for the axis of a chart.
 String formatAxis(PeriodKind kind, DateTime bucket) => switch (kind) {
       PeriodKind.day => '${bucket.hour}',
+      PeriodKind.week => _weekdays[bucket.weekday - 1].substring(0, 3),
       PeriodKind.month => '${bucket.day}',
       PeriodKind.year => _months[bucket.month - 1][0].toUpperCase(),
     };

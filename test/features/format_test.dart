@@ -24,4 +24,12 @@ void main() {
     expect(parseDecimal('abc'), isNull);
     expect(parseDecimal('NaN'), isNull);
   });
+
+  test('names a week by its first and last day', () {
+    expect(formatPeriod(Period.week(DateTime(2026, 7, 15))), '13 – 19 luglio 2026');
+    expect(formatPeriod(Period.week(DateTime(2026, 10, 1))), '28 settembre – 4 ottobre 2026');
+    expect(formatPeriod(Period.week(DateTime(2027))), '28 dicembre 2026 – 3 gennaio 2027');
+    expect(formatBucket(PeriodKind.week, DateTime(2026, 7, 13)), 'lunedì 13');
+    expect(formatAxis(PeriodKind.week, DateTime(2026, 7, 13)), 'lun');
+  });
 }

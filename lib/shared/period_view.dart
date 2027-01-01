@@ -12,33 +12,82 @@ import 'section_card.dart';
 import 'share_bar.dart';
 import 'stat_tile.dart';
 
-/// The numbers of one period: totals, where energy came from and went, and the chart.
+// In pixels a second: slower movements are not meant as a swipe.
+const _swipeVelocity = 200.0;
+
+/// The numbers of one period: totals, the chart, where energy came from and went.
 class PeriodView extends StatelessWidget {
-  const PeriodView({super.key, required this.period, this.title});
+  const PeriodView({super.key, required this.period, this.title, this.onChanged});
 
   final Period period;
   final String? title;
+
+  /// Lets the period be swiped to the one before or after.
+  final ValueChanged<Period>? onChanged;
+
+  /// The page follows the finger: towards the right comes the past.
+  void _swipe(DragEndDetails details, DateTime now, ValueChanged<Period> onChanged) {
+    final target = switch (details.primaryVelocity ?? 0) {
+      > _swipeVelocity => earlierThan(period),
+      < -_swipeVelocity => laterThan(period, now),
+      _ => null,
+    };
+    if (target != null) onChanged(target);
+  }
 
   @override
   Widget build(BuildContext context) => PeriodLoader(
         period: period,
         builder: (reading, energy, now) {
           final summary = energy.summary;
-          return Column(
+          final onChanged = this.onChanged;
+          final content = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
               ...periodNotices(reading, energy, now),
               _Totals(title: title, energy: energy),
+              if (energy.production != null) _ChartCard(energy: energy, canSwipe: onChanged != null),
               if (summary != null) ...[_UseCard(summary: summary), _ProductionCard(summary: summary)],
-              if (energy.production != null)
-                SectionCard(
-                  title: 'Andamento',
-                  child: Column(children: [EnergyChart(energy: energy), _NumbersTable(energy: energy)]),
-                ),
             ],
           );
+          if (onChanged == null) return content;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            // The arrows do the same for screen readers.
+            excludeFromSemantics: true,
+            onHorizontalDragEnd: (details) => _swipe(details, now, onChanged),
+            child: content,
+          );
         },
+      );
+}
+
+class _ChartCard extends StatelessWidget {
+  const _ChartCard({required this.energy, required this.canSwipe});
+
+  final PeriodEnergy energy;
+  final bool canSwipe;
+
+  @override
+  Widget build(BuildContext context) => SectionCard(
+        title: 'Andamento',
+        child: Column(
+          children: [
+            EnergyChart(energy: energy),
+            if (canSwipe) ...[
+              const SizedBox(height: 6),
+              ExcludeSemantics(
+                child: Text(
+                  'Scorri di lato per cambiare periodo',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ],
+            _NumbersTable(energy: energy),
+          ],
+        ),
       );
 }
 

@@ -52,4 +52,25 @@ void main() {
       hasLength(3),
     );
   });
+
+  test('a week runs from Monday to Sunday, across months and years', () {
+    final week = Period.week(DateTime(2027, 1, 1, 18));
+
+    expect(week.start, DateTime(2026, 12, 28));
+    expect(week.buckets, hasLength(7));
+    expect(week.buckets.last, DateTime(2027, 1, 3));
+    expect(week.end, DateTime(2027, 1, 4));
+    expect(week.previous.start, DateTime(2026, 12, 21));
+    expect(week.bucketOf(DateTime(2026, 12, 30, 9)), DateTime(2026, 12, 30));
+    expect(Period.week(DateTime(2027, 1, 3)), week, reason: 'Sunday closes the week');
+  });
+
+  test('a week keeps seven days when the clocks change', () {
+    expect(Period.week(DateTime(2027, 3, 28)).buckets.map((d) => d.day), [22, 23, 24, 25, 26, 27, 28]);
+  });
+
+  test('knows the months it touches', () {
+    expect(Period.week(DateTime(2027, 1, 1)).months, [Period.month(DateTime(2026, 12)), Period.month(DateTime(2027))]);
+    expect(Period.week(DateTime(2026, 7, 15)).months, [Period.month(DateTime(2026, 7))]);
+  });
 }

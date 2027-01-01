@@ -12,6 +12,10 @@ abstract interface class SolarSource {
 
 /// Where grid and battery flows come from.
 abstract interface class BatterySource {
+  /// A day, a month or a year: there is no weekly report.
   Future<FoxReport> report(Period period);
   Future<FoxLive> live();
+
+  /// Nominal capacity in kWh, or null if it was not reported.
+  Future<double?> capacityKwh();
 }

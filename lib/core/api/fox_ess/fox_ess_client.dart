@@ -16,6 +16,10 @@ const _authErrors = {41808, 41809};
 const _rateLimitError = 40400;
 const _maxDevices = 100;
 
+// Battery modules by type: these hold energy, while the "bcu" only controls them.
+const _storageModules = {'bmu', 'slave'};
+const _controlModule = 'bcu';
+
 // FoxESS allows one call a second for each endpoint; the rest is margin.
 const _minInterval = Duration(milliseconds: 1100);
 
@@ -44,6 +48,9 @@ final class FoxEssClient {
   }
 
   Future<FoxReport> report(String serial, Period period) async {
+    if (period.kind == PeriodKind.week) {
+      throw ArgumentError.value(period.kind, 'period', 'FoxESS has no weekly report');
+    }
     final result = await _query('/op/v0/device/report/query', {
       'sn': serial,
       'year': period.start.year,
@@ -62,6 +69,20 @@ final class FoxEssClient {
     });
     final device = _objects(result).firstOrNull;
     return FoxLive.fromSeries(_objects(device?['datas'] ?? const <Object>[]), time: device?['time']);
+  }
+
+  /// Nominal capacity of the battery in kWh: the sum of its modules, reported in Wh. Null if
+  /// any of them, or the meaning of its type, is unknown.
+  Future<double?> capacityKwh(String serial) async {
+    final result = await _call('/op/v1/device/detail', query: {'sn': serial});
+    final batteries = result is Map<String, dynamic> ? result['batteryList'] : null;
+    if (batteries is! List) return null;
+
+    final modules = batteries.whereType<Map<String, dynamic>>().where((b) => b['type'] != _controlModule);
+    final storage = modules.where((b) => _storageModules.contains(b['type'])).map((b) => b['capacity']).toList();
+    final isUnclear = modules.any((b) => !_storageModules.contains(b['type']) && _isPositive(b['capacity']));
+    if (storage.isEmpty || isUnclear || !storage.every(_isPositive)) return null;
+    return storage.whereType<num>().reduce((a, b) => a + b) / 1000;
   }
 
   /// Every reading of [variable] during [day], in the unit FoxESS uses (kW for power).
@@ -84,10 +105,13 @@ final class FoxEssClient {
     ]);
   }
 
-  Future<Object?> _query(String path, Map<String, Object> body) async {
+  Future<Object?> _query(String path, Map<String, Object> body) => _call(path, body: body);
+
+  /// A POST when there is a [body], otherwise a GET.
+  Future<Object?> _call(String path, {Map<String, String>? query, Map<String, Object>? body}) async {
     await _waitTurn(path);
     final timestamp = '${_now().millisecondsSinceEpoch}';
-    final request = http.Request('POST', Uri.https(_host, path))
+    final request = http.Request(body == null ? 'GET' : 'POST', Uri.https(_host, path, query))
       ..followRedirects = false
       ..headers.addAll({
         'content-type': 'application/json',
@@ -95,8 +119,8 @@ final class FoxEssClient {
         'timestamp': timestamp,
         'signature': _sign(path, timestamp),
         'lang': 'en',
-      })
-      ..body = jsonEncode(body);
+      });
+    if (body != null) request.body = jsonEncode(body);
 
     final response = await sendGuarded(_service, _client, request);
     checkStatus(_service, response, onDenied: _invalidKey);
@@ -120,6 +144,8 @@ final class FoxEssClient {
   // The raw string is deliberate: FoxESS signs the characters \r\n, not a line break.
   String _sign(String path, String timestamp) =>
       md5.convert(utf8.encode('$path' r'\r\n' '$_apiKey' r'\r\n' '$timestamp')).toString();
+
+  static bool _isPositive(Object? value) => value is num && value > 0;
 
   static List<Map<String, dynamic>> _objects(Object? value) => value is List
       ? value.whereType<Map<String, dynamic>>().toList()
@@ -147,4 +173,7 @@ final class FoxEssDevice implements BatterySource {
 
   @override
   Future<FoxLive> live() => _client.live(_serial);
+
+  @override
+  Future<double?> capacityKwh() => _client.capacityKwh(_serial);
 }

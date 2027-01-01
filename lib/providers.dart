@@ -105,6 +105,11 @@ final periodProvider = FutureProvider.autoDispose.family<PeriodReading, Period>(
   return ref.watch(repositoryProvider).period(period);
 });
 
+/// Kept while the plant stays the same: it hardly ever changes.
+final batteryCapacityProvider = FutureProvider<SourceReading<double>>(
+  (ref) => ref.watch(repositoryProvider).batteryCapacity(),
+);
+
 /// Only while the app is in front: a phone in a pocket must not spend the daily quota.
 void _refreshEvery(Ref ref, Duration interval) {
   final timer = Timer.periodic(interval, (_) {
@@ -117,17 +122,43 @@ void _refreshEvery(Ref ref, Duration interval) {
 // ---- Selections that outlive a tab ---------------------------------------------------
 
 final historyPeriodProvider = NotifierProvider<PeriodNotifier, Period>(
-  () => PeriodNotifier((now) => Period.day(now).previous),
+  () => PeriodNotifier(PeriodKind.day, startsYesterday: true),
 );
-final savingsPeriodProvider = NotifierProvider<PeriodNotifier, Period>(() => PeriodNotifier(Period.month));
+final savingsPeriodProvider = NotifierProvider<PeriodNotifier, Period>(
+  () => PeriodNotifier(PeriodKind.month),
+);
 
+/// The period on screen, and the [date] it was chosen for. Without the date, a month seen by
+/// week and then by month again could become the month before.
 class PeriodNotifier extends Notifier<Period> {
-  PeriodNotifier(this._initial);
+  PeriodNotifier(this._initialKind, {this._startsYesterday = false});
 
-  final Period Function(DateTime now) _initial;
+  final PeriodKind _initialKind;
+  final bool _startsYesterday;
+  late DateTime _date;
+
+  DateTime get date => _date;
 
   @override
-  Period build() => _initial(ref.watch(clockProvider)());
+  Period build() {
+    final now = ref.watch(clockProvider)();
+    _date = _startsYesterday ? Period.day(now).previous.start : now;
+    return Period.of(_initialKind, _date);
+  }
 
-  void select(Period period) => state = period;
+  /// Moves to [period]: its date becomes today if it is going on, otherwise its start.
+  void select(Period period) {
+    final now = ref.read(clockProvider)();
+    final start = period.start.isBefore(firstDataDate) ? firstDataDate : period.start;
+    _date = period.isOngoing(now) ? now : start;
+    state = period;
+  }
+
+  void changeKind(PeriodKind kind) => state = Period.of(kind, _date);
+
+  /// Opens the period that holds [date].
+  void goTo(DateTime date) {
+    _date = date;
+    state = Period.of(state.kind, date);
+  }
 }

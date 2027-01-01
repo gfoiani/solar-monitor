@@ -20,11 +20,15 @@ class FakeSolar implements SolarSource {
   Set<int> unknown = const {};
   Future<void>? delay;
   int calls = 0;
+  final List<Period> asked = [];
+  Set<Period> failing = const {};
 
   @override
   Future<List<SiteEnergyReading>> energy(Period period) async {
     calls++;
+    asked.add(period);
     if (failure case final failure?) throw failure;
+    if (failing.contains(period)) throw _offline;
     await delay;
     return [
       for (final (i, b) in period.buckets.indexed)
@@ -40,11 +44,22 @@ class FakeFox implements BatterySource {
   int calls = 0;
   Set<int> unknown = const {};
   DateTime? liveTime;
+  double? capacity = 10.4;
+  ApiException? capacityFailure;
+  int capacityCalls = 0;
 
+  /// Imports a tenth of the month's number, to tell the months apart.
   @override
   Future<FoxReport> report(Period period) async {
     calls++;
-    return foxReport(length: period.length, gridImport: 0.5, unknown: unknown);
+    final gridImport = period.kind == PeriodKind.month ? period.start.month / 10 : 0.5;
+    return foxReport(length: period.length, gridImport: gridImport, unknown: unknown);
+  }
+
+  @override
+  Future<double?> capacityKwh() async {
+    capacityCalls++;
+    return capacityFailure == null ? capacity : throw capacityFailure!;
   }
 
   @override
@@ -178,11 +193,11 @@ void main() {
     expect(live.fox.value?.batteryLevel, 50);
   });
 
-  test('sample data is complete and balanced for day, month and year', () async {
+  test('sample data is complete and balanced for every kind of period', () async {
     final now = DateTime(2026, 7, 15, 15);
     final demo = DemoPlantRepository(now: () => now);
 
-    for (final period in [Period.day(now), Period.month(now), Period.year(now)]) {
+    for (final period in [for (final kind in PeriodKind.values) Period.of(kind, now)]) {
       final reading = await demo.period(period);
       final energy = PeriodEnergy.merge(period, solar: reading.solar.value, fox: reading.fox.value, now: now);
 
@@ -258,5 +273,113 @@ void main() {
 
     expect(live.fox.savedAt, DateTime(2026, 7, 1, 9));
     expect(live.solar.savedAt, now);
+  });
+
+  group('a week', () {
+    final week = Period.week(DateTime(2026, 7)); // 29 June to 5 July
+    final june = Period.month(DateTime(2026, 6));
+    final july = Period.month(DateTime(2026, 7));
+
+    test('is put together from the days of the months it touches', () async {
+      now = DateTime(2026, 9);
+
+      final reading = await repository().period(week);
+
+      expect(solar.asked, [june, july]);
+      expect(reading.solar.value!.map((r) => r.start), week.buckets);
+      expect(reading.fox.value!.gridImport, [0.6, 0.6, 0.7, 0.7, 0.7, 0.7, 0.7]);
+    });
+
+    test('moving within a month that is over costs no more calls', () async {
+      now = DateTime(2026, 9);
+      final plant = repository();
+      await plant.period(Period.week(DateTime(2026, 7, 8)));
+      now = now.add(const Duration(hours: 1));
+      await plant.period(Period.week(DateTime(2026, 7, 15)));
+
+      expect(solar.calls, 1);
+      expect(fox.calls, 1);
+    });
+
+    test('does not ask for a month still to come', () async {
+      now = DateTime(2026, 6, 30, 12);
+
+      final reading = await repository().period(week);
+      final energy = PeriodEnergy.merge(week, solar: reading.solar.value, fox: reading.fox.value, now: now);
+
+      expect(solar.asked, [june]);
+      expect(energy.buckets, hasLength(2));
+      expect(energy.gaps, isEmpty);
+    });
+
+    test('with one month unreadable keeps the other and counts the missing days', () async {
+      now = DateTime(2026, 9);
+      solar.failing = {june};
+
+      final reading = await repository().period(week);
+      final energy = PeriodEnergy.merge(week, solar: reading.solar.value, fox: reading.fox.value, now: now);
+
+      expect(reading.solar.error, _offline);
+      expect(reading.solar.savedAt, isNull, reason: 'June was never saved: there is no date to show');
+      expect(energy.production, 5);
+      expect(energy.gaps, hasLength(2));
+    });
+
+    test('is as old as its oldest part', () async {
+      now = DateTime(2026, 7, 1, 8);
+      await repository().period(june);
+      final firstRead = now;
+      now = now.add(const Duration(hours: 1));
+      solar.failing = {june};
+
+      expect((await repository().period(week)).solar.savedAt, firstRead);
+    });
+
+    test('without FoxESS has no FoxESS value or error', () async {
+      final reading = await repository(withFox: false).period(week);
+
+      expect(reading.fox.value, isNull);
+      expect(reading.fox.savedAt, isNull);
+      expect(reading.fox.error, isNull);
+    });
+  });
+
+  group('battery capacity', () {
+    test('is asked once a day', () async {
+      expect((await repository().batteryCapacity()).value, 10.4);
+      now = now.add(const Duration(hours: 20));
+      expect((await repository().batteryCapacity()).value, 10.4);
+      expect(fox.capacityCalls, 1);
+
+      now = now.add(const Duration(hours: 5));
+      await repository().batteryCapacity();
+      expect(fox.capacityCalls, 2);
+    });
+
+    test('falls back to the saved one', () async {
+      await repository().batteryCapacity();
+      now = now.add(const Duration(days: 2));
+      fox.capacityFailure = const NetworkApiException(ApiService.foxEss);
+
+      final reading = await repository().batteryCapacity();
+
+      expect(reading.value, 10.4);
+      expect(reading.error, isA<NetworkApiException>());
+    });
+
+    test('is unknown when FoxESS does not report it or is not set up', () async {
+      fox.capacity = null;
+
+      expect((await repository().batteryCapacity()).value, isNull);
+      expect((await repository(withFox: false).batteryCapacity()).value, isNull);
+      expect(store.keys, isEmpty);
+    });
+
+    test('ignores a damaged saved value', () async {
+      await repository().batteryCapacity();
+      await store.write(store.keys.single, '{"savedAt": "${now.toIso8601String()}", "data": []}');
+
+      expect((await repository().batteryCapacity()).value, 10.4);
+    });
   });
 }

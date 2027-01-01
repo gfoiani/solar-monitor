@@ -38,6 +38,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _lifecycle = AppLifecycleListener(
       onShow: () {
         ref.invalidate(liveProvider);
+        ref.invalidate(batteryCapacityProvider);
         ref.invalidate(periodProvider(Period.day(ref.read(clockProvider)())));
       },
     );

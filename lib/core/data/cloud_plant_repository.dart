@@ -8,6 +8,7 @@ import '../energy/period.dart';
 import '../energy/period_energy.dart';
 import 'key_value_store.dart';
 import 'plant_repository.dart';
+import 'week_reading.dart';
 
 export '../api/sources.dart';
 
@@ -17,6 +18,9 @@ const _freshFor = Duration(minutes: 2);
 // The services can complete a period late, so it is final only after this margin, and only
 // if nothing is missing.
 const _settlesAfter = Duration(days: 1);
+
+// It changes only when a battery module is added.
+const _capacityFreshFor = Duration(days: 1);
 
 /// Reads the two clouds and keeps every reading, to work offline and to spare calls.
 final class CloudPlantRepository implements PlantRepository {
@@ -42,7 +46,16 @@ final class CloudPlantRepository implements PlantRepository {
   void close() => _isClosed = true;
 
   @override
-  Future<PeriodReading> period(Period period) async {
+  Future<PeriodReading> period(Period period) =>
+      period.kind == PeriodKind.week ? _week(period) : _wholePeriod(period);
+
+  Future<PeriodReading> _week(Period week) async {
+    final months = week.months.where((m) => !m.isFuture(_now())).toList();
+    final readings = await Future.wait(months.map(_wholePeriod));
+    return weekFromMonths(week, Map.fromIterables(months, readings));
+  }
+
+  Future<PeriodReading> _wholePeriod(Period period) async {
     final solar = _solar;
     final battery = _battery;
     final (solarReading, foxReading) = await (
@@ -84,6 +97,31 @@ final class CloudPlantRepository implements PlantRepository {
     return LiveReading(solar: solar, fox: fox);
   }
 
+  @override
+  Future<SourceReading<double>> batteryCapacity() async {
+    final battery = _battery;
+    if (battery == null) return const SourceReading();
+
+    final key = 'fox-capacity/$_batteryId';
+    final saved = await _readSaved(
+      key,
+      (json) => switch (json) {
+        [{'kwh': final num kwh}] => kwh.toDouble(),
+        _ => throw const FormatException('Not a capacity'),
+      },
+    );
+    if (saved?.savedAt case final savedAt? when _isFresh(savedAt, _capacityFreshFor)) return saved!;
+
+    try {
+      final capacity = await battery.capacityKwh();
+      final now = _now();
+      if (capacity != null && !_isClosed) await _save(key, now, [{'kwh': capacity}]);
+      return SourceReading(value: capacity ?? saved?.value, savedAt: now);
+    } on ApiException catch (e) {
+      return SourceReading(value: saved?.value, savedAt: saved?.savedAt, error: e);
+    }
+  }
+
   Future<SourceReading<T>> _readLive<T extends Object>(
     Future<T?> Function()? fetch, {
     DateTime? Function(T)? timeOf,
@@ -112,7 +150,7 @@ final class CloudPlantRepository implements PlantRepository {
     final savedAt = saved?.savedAt;
     if (saved != null && savedValue != null && savedAt != null) {
       final isFinal = !savedAt.isBefore(period.end.add(_settlesAfter)) && isComplete(savedValue);
-      if (isFinal || _isFresh(savedAt)) return saved;
+      if (isFinal || _isFresh(savedAt, _freshFor)) return saved;
     }
 
     try {
@@ -132,9 +170,9 @@ final class CloudPlantRepository implements PlantRepository {
   Future<void> _save(String key, DateTime now, Object data) =>
       _store.write(key, jsonEncode({'savedAt': now.toIso8601String(), 'data': data}));
 
-  bool _isFresh(DateTime savedAt) {
+  bool _isFresh(DateTime savedAt, Duration limit) {
     final age = _now().difference(savedAt);
-    return !age.isNegative && age < _freshFor;
+    return !age.isNegative && age < limit;
   }
 
   Future<SourceReading<T>?> _readSaved<T extends Object>(

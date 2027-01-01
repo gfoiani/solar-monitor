@@ -11,22 +11,70 @@ import 'share_bar.dart';
 
 const _height = 200.0;
 const _maxBarWidth = 10.0;
-const _axisWidth = 38.0;
+
+// Wide enough for "2.000" on one line.
+const chartAxisWidth = 46.0;
+
+const _barsSpace = 1.0;
+const _fadedAlpha = 0.35;
 
 /// Production next to consumption, step by step. Touching a step shows its numbers.
-class EnergyChart extends StatelessWidget {
+class EnergyChart extends StatefulWidget {
   const EnergyChart({super.key, required this.energy});
 
   final PeriodEnergy energy;
 
   @override
+  State<EnergyChart> createState() => _EnergyChartState();
+}
+
+class _EnergyChartState extends State<EnergyChart> {
+  DateTime? _touched;
+
+  PeriodEnergy get energy => widget.energy;
+  bool get _hasConsumption => energy.summary != null;
+
+  @override
+  void didUpdateWidget(EnergyChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.energy.period != energy.period) _touched = null;
+  }
+
+  double _barWidth(double width) {
+    final series = _hasConsumption ? 2 : 1;
+    final slot = (width - chartAxisWidth) / energy.period.buckets.length;
+    return max(1, min(_maxBarWidth, (slot - 3) / series - 1));
+  }
+
+  /// Picks the step nearest to the finger. fl_chart would take the first one within reach,
+  /// which among the thin bars of a month is often the day before.
+  void _touch(double x, double width) {
+    if (energy.buckets.isEmpty) return;
+    final barWidth = _barWidth(width);
+    final groupWidth = _hasConsumption ? 2 * barWidth + _barsSpace : barWidth;
+    final slot = (width - chartAxisWidth - groupWidth) / (energy.period.buckets.length - 1);
+    final index = ((x - chartAxisWidth - groupWidth / 2) / slot).round();
+    // Only the steps that have started.
+    final bucket = energy.buckets[index.clamp(0, energy.buckets.length - 1)];
+    setState(() => _touched = bucket.start);
+  }
+
+  String get _reading {
+    final bucket = energy.buckets.where((b) => b.start == _touched).firstOrNull;
+    if (bucket == null) return 'Tocca il grafico per leggere i valori';
+    return [
+      '${formatBucket(energy.period.kind, bucket.start)}: prodotta ${formatKwh(bucket.production)}',
+      if (_hasConsumption) 'consumata ${formatKwh(bucket.slot?.consumption)}',
+    ].join(', ');
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = EnergyColors.of(context);
-    final hasConsumption = energy.summary != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (hasConsumption) ...[
+        if (_hasConsumption) ...[
           Wrap(
             spacing: 16,
             runSpacing: 4,
@@ -35,15 +83,21 @@ class EnergyChart extends StatelessWidget {
               _SeriesName(color: colors.home, name: 'Consumata'),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
         ],
+        Text(_reading, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 14),
         // The table under the chart carries the same numbers for screen readers.
         ExcludeSemantics(
           child: SizedBox(
             height: _height,
             child: LayoutBuilder(
-              builder: (context, box) => BarChart(
-                _data(context, colors, hasConsumption: hasConsumption, width: box.maxWidth),
+              builder: (context, box) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) => _touch(details.localPosition.dx, box.maxWidth),
+                onLongPressStart: (details) => _touch(details.localPosition.dx, box.maxWidth),
+                onLongPressMoveUpdate: (details) => _touch(details.localPosition.dx, box.maxWidth),
+                child: BarChart(_data(context, colors, barWidth: _barWidth(box.maxWidth))),
               ),
             ),
           ),
@@ -52,12 +106,10 @@ class EnergyChart extends StatelessWidget {
     );
   }
 
-  BarChartData _data(BuildContext context, EnergyColors colors, {required bool hasConsumption, required double width}) {
+  BarChartData _data(BuildContext context, EnergyColors colors, {required double barWidth}) {
     final kind = energy.period.kind;
     final starts = energy.period.buckets;
     final byStart = {for (final bucket in energy.buckets) bucket.start: bucket};
-    final series = hasConsumption ? 2 : 1;
-    final barWidth = min(_maxBarWidth, ((width - _axisWidth) / starts.length - 3) / series - 1);
     final labelStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         );
@@ -65,11 +117,11 @@ class EnergyChart extends StatelessWidget {
       for (final bucket in energy.buckets) ...[bucket.production ?? 0, bucket.slot?.consumption ?? 0],
     ].fold(0.0, max));
 
-    BarChartRodData rod(double? value, Color color) => BarChartRodData(
+    BarChartRodData rod(DateTime start, double? value, Color color) => BarChartRodData(
           toY: value ?? 0,
-          color: color,
-          width: max(1, barWidth),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(min(4, max(1, barWidth) / 2))),
+          color: _touched == null || _touched == start ? color : color.withValues(alpha: _fadedAlpha),
+          width: barWidth,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(min(4, barWidth / 2))),
         );
 
     return BarChartData(
@@ -79,10 +131,10 @@ class EnergyChart extends StatelessWidget {
         for (final (index, start) in starts.indexed)
           BarChartGroupData(
             x: index,
-            barsSpace: 1,
+            barsSpace: _barsSpace,
             barRods: [
-              rod(byStart[start]?.production, colors.sun),
-              if (hasConsumption) rod(byStart[start]?.slot?.consumption, colors.home),
+              rod(start, byStart[start]?.production, colors.sun),
+              if (_hasConsumption) rod(start, byStart[start]?.slot?.consumption, colors.home),
             ],
           ),
       ],
@@ -98,12 +150,13 @@ class EnergyChart extends StatelessWidget {
         leftTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            reservedSize: _axisWidth,
+            reservedSize: chartAxisWidth,
             interval: step,
             getTitlesWidget: (value, meta) => SideTitleWidget(
               meta: meta,
               child: Text(
                 formatNumber(value, step < 1 ? 1 : 0),
+                softWrap: false,
                 style: labelStyle,
                 textScaler: TextScaler.noScaling,
               ),
@@ -126,30 +179,14 @@ class EnergyChart extends StatelessWidget {
           ),
         ),
       ),
-      barTouchData: BarTouchData(
-        touchExtraThreshold: const EdgeInsets.symmetric(horizontal: 6, vertical: _height),
-        touchTooltipData: BarTouchTooltipData(
-          fitInsideHorizontally: true,
-          fitInsideVertically: true,
-          getTooltipColor: (_) => Theme.of(context).colorScheme.inverseSurface,
-          getTooltipItem: (group, _, _, rodIndex) {
-            final bucket = byStart[starts[group.x]];
-            final value = rodIndex == 0 ? bucket?.production : bucket?.slot?.consumption;
-            final name = rodIndex == 0 ? 'Prodotta' : 'Consumata';
-            return BarTooltipItem(
-              '${formatBucket(kind, starts[group.x])}\n$name: ${formatKwh(value)}',
-              TextStyle(color: Theme.of(context).colorScheme.onInverseSurface),
-            );
-          },
-        ),
-      ),
+      barTouchData: const BarTouchData(enabled: false),
     );
   }
 
   static bool _isLabelled(PeriodKind kind, DateTime start) => switch (kind) {
         PeriodKind.day => start.hour % 6 == 0,
         PeriodKind.month => start.day == 1 || start.day % 5 == 0 && start.day < 30,
-        PeriodKind.year => true,
+        PeriodKind.week || PeriodKind.year => true,
       };
 }
 

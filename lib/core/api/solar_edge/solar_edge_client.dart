@@ -51,7 +51,7 @@ final class SolarEdgeClient implements SolarSource {
   Future<List<SiteEnergyReading>> energy(Period period) async {
     final (endpoint, unit) = switch (period.kind) {
       PeriodKind.day => ('power', 'hours'),
-      PeriodKind.month => ('energy', 'days'),
+      PeriodKind.week || PeriodKind.month => ('energy', 'days'),
       PeriodKind.year => ('energy', 'months'),
     };
     final now = _now();

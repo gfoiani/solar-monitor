@@ -67,6 +67,7 @@ fvm flutter build apk --target-platform android-arm64
   break, and fail with a clear message when it does.
 - **FoxESS limits**: 1,440 calls a day per inverter, one a second per endpoint. Its
   signature joins the parts with the literal characters `\r\n`, not a line break.
+- **FoxESS has no weekly report**: a week is cut out of the months it touches.
 - Immutable models, small files, tests first. Tests never touch the network.
 - Text shown to the user is in Italian; code, comments and docs are in English.
 - After a UI change, look at it on an emulator: tests do not notice an invisible bar.
@@ -81,3 +82,5 @@ Written from third-party sources, never run on real accounts:
 - SolarEdge in the current hour: if it averages only the minutes so far, today's production
   is overstated until the hour ends.
 - FoxESS reports and live values for this inverter.
+- Battery capacity: the module types (`bmu`, `slave`) and the unit (Wh) come from other
+  projects. The app shows nothing when a module type is unknown.

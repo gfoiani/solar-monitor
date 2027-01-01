@@ -67,6 +67,22 @@ final class FoxReport {
     );
   }
 
+  /// One value for each of [parts], taken from a report at an index. Null where unknown.
+  factory FoxReport.pick(List<({FoxReport report, int index})?> parts) {
+    List<double?> read(List<double?> Function(FoxReport) series) => List.unmodifiable([
+          for (final part in parts) part == null ? null : series(part.report)[part.index],
+        ]);
+
+    return FoxReport(
+      gridImport: read((r) => r.gridImport),
+      gridExport: read((r) => r.gridExport),
+      batteryCharge: read((r) => r.batteryCharge),
+      batteryDischarge: read((r) => r.batteryDischarge),
+      load: read((r) => r.load),
+      production: read((r) => r.production),
+    );
+  }
+
   final List<double?> gridImport;
   final List<double?> gridExport;
   final List<double?> batteryCharge;

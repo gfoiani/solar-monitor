@@ -21,12 +21,17 @@ const bothAccounts = AppSettings(
 );
 
 class FakePlantRepository implements PlantRepository {
-  FakePlantRepository({required this.onPeriod, this.liveReading = _noLive});
+  FakePlantRepository({
+    required this.onPeriod,
+    this.liveReading = _noLive,
+    this.capacity = const SourceReading(),
+  });
 
   static const _noLive = LiveReading(solar: SourceReading(), fox: SourceReading());
 
   PeriodReading Function(Period period) onPeriod;
   LiveReading liveReading;
+  SourceReading<double> capacity;
   final List<Period> asked = [];
 
   @override
@@ -37,6 +42,9 @@ class FakePlantRepository implements PlantRepository {
 
   @override
   Future<LiveReading> live() async => liveReading;
+
+  @override
+  Future<SourceReading<double>> batteryCapacity() async => capacity;
 }
 
 /// A store that can be told to fail, as the Android Keystore sometimes does.

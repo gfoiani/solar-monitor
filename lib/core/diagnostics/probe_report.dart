@@ -25,6 +25,7 @@ String buildProbeReport({
   required List<SiteEnergyReading>? solar,
   required FoxReport? fox,
   required List<double>? secondMeter,
+  double? batteryCapacity,
 }) {
   final period = Period.day(day);
   _Total solarTotal(double? Function(SiteEnergyReading) value) =>
@@ -36,6 +37,7 @@ String buildProbeReport({
     if (solar == null) 'SolarEdge: nessun dato' else ..._solarLines(production, solarTotal((r) => r.consumption)),
     '',
     if (fox == null) 'FoxESS: nessun dato' else ..._foxLines(fox, period),
+    if (fox != null) 'Batteria, capacità nominale: ${_kwh(batteryCapacity)}',
     if (secondMeter != null) _secondMeterLine(diagnoseSecondMeter(secondMeter, solarProduction: production.kwh)),
     if (solar != null && fox != null) ...['', ..._mergedLines(PeriodEnergy.merge(period, solar: solar, fox: fox, now: period.end))],
   ].join('\n');

@@ -225,4 +225,64 @@ void main() {
       );
     }
   });
+
+  test('has no weekly report to ask for', () {
+    expect(
+      () => _client((_) async => _ok(<Object>[])).report('SN1', Period.week(_day)),
+      throwsArgumentError,
+    );
+  });
+
+  test('adds up the capacity of the battery modules, signing the path alone', () async {
+    late http.Request sent;
+    final now = DateTime.fromMillisecondsSinceEpoch(1700000000000);
+
+    final capacity = await _client((r) async {
+      sent = r;
+      return _ok({
+        'deviceSN': 'SN1',
+        'capacity': 5,
+        'batteryList': [
+          {'type': 'bcu', 'model': 'HV2600', 'capacity': 0},
+          {'type': 'bmu', 'model': 'HV2600', 'capacity': 2600},
+          {'type': 'bmu', 'model': 'HV2600', 'capacity': 2600},
+        ],
+      });
+    }, now: () => now).capacityKwh('SN1');
+
+    expect(capacity, 5.2);
+    expect(sent.method, 'GET');
+    expect('${sent.url}', 'https://www.foxesscloud.com/op/v1/device/detail?sn=SN1');
+    expect(
+      sent.headers['signature'],
+      md5.convert(utf8.encode(r'/op/v1/device/detail\r\nsecret-key\r\n1700000000000')).toString(),
+    );
+  });
+
+  test('does not guess a capacity that is missing or partial', () async {
+    for (final batteries in <Object?>[
+      null,
+      <Object>[],
+      [
+        {'type': 'bcu', 'capacity': 5200},
+      ],
+      [
+        {'type': 'bmu', 'capacity': 2600},
+        {'type': 'bmu'},
+      ],
+      [
+        {'type': 'bmu', 'capacity': 0},
+      ],
+      [
+        {'type': 'master', 'capacity': 2900},
+        {'type': 'slave', 'capacity': 2900},
+      ],
+    ]) {
+      expect(
+        await _client((_) async => _ok({'batteryList': batteries})).capacityKwh('SN1'),
+        isNull,
+        reason: '$batteries',
+      );
+    }
+  });
 }

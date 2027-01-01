@@ -13,6 +13,7 @@ class HistoryTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final period = ref.watch(historyPeriodProvider);
+    final notifier = ref.read(historyPeriodProvider.notifier);
     return RefreshableList(
       onRefresh: () async {
         ref.invalidate(periodProvider(period));
@@ -22,9 +23,9 @@ class HistoryTab extends ConsumerWidget {
         PeriodPicker(
           period: period,
           kinds: PeriodKind.values,
-          onChanged: ref.read(historyPeriodProvider.notifier).select,
+          notifier: notifier,
         ),
-        PeriodView(period: period),
+        PeriodView(period: period, onChanged: notifier.select),
       ],
     );
   }

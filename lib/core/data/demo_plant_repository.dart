@@ -82,10 +82,12 @@ final class DemoPlantRepository implements PlantRepository {
     );
   }
 
+  @override
+  Future<SourceReading<double>> batteryCapacity() async => SourceReading(value: _batteryKwh, savedAt: _now());
+
   static Iterable<_DemoHour> _slotsOf(Period period, DateTime bucket, DateTime now) {
     final days = switch (period.kind) {
-      PeriodKind.day => [bucket],
-      PeriodKind.month => [bucket],
+      PeriodKind.day || PeriodKind.week || PeriodKind.month => [bucket],
       PeriodKind.year => Period.month(bucket).buckets,
     };
     return days.expand((day) {

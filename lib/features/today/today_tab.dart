@@ -18,6 +18,7 @@ class TodayTab extends ConsumerWidget {
     return RefreshableList(
       onRefresh: () async {
         ref.invalidate(liveProvider);
+        ref.invalidate(batteryCapacityProvider);
         ref.invalidate(periodProvider(today));
         await ref.read(periodProvider(today).future);
       },

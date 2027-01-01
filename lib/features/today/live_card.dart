@@ -21,6 +21,8 @@ class LiveCard extends ConsumerWidget {
     final colors = EnergyColors.of(context);
     final live = ref.watch(liveProvider);
     final now = ref.watch(clockProvider)();
+    final capacityReading = ref.watch(batteryCapacityProvider);
+    final capacity = capacityReading.isReloading ? null : capacityReading.value;
     // While the plant changes the old values belong to another one.
     final reading = live.isReloading ? null : live.value;
     final flow = liveFlowOf(reading, now);
@@ -53,7 +55,10 @@ class LiveCard extends ConsumerWidget {
                 value: formatPercent(level == null ? null : level / 100),
                 icon: Icons.battery_charging_full,
                 color: colors.battery,
-                note: describeBattery(flow),
+                note: [
+                  describeCharge(level: level, capacity: capacity?.value),
+                  describeBattery(flow),
+                ].nonNulls.join('\n'),
               ),
               StatTile(
                 label: 'Rete',
@@ -65,7 +70,12 @@ class LiveCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 14),
-          for (final problem in liveProblems(reading, now)) ...[
+          for (final problem in [
+            ...liveProblems(reading, now),
+            // When the live values fail too, FoxESS has already been named.
+            if (capacity?.error != null && capacity?.value == null && reading?.fox.error == null)
+              'Capacità della batteria non disponibile.',
+          ]) ...[
             Text(problem, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             const SizedBox(height: 8),
           ],
