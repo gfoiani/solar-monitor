@@ -1,0 +1,177 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../api_exception.dart';
+import '../http_guard.dart';
+import 'cookie_store.dart';
+import 'login_form.dart';
+import 'pkce.dart';
+
+const _service = ApiService.solarEdge;
+const _maxRedirects = 10;
+
+// The public client id of the SolarEdge website itself; it is not a secret.
+const _clientId = 'ugfnsujd3384sshcjehaphlh3';
+const _loginHost = 'login.solaredge.com';
+const _callbackPath = '/mfe/auth/callback';
+const monitoringHost = 'monitoring.solaredge.com';
+const _redirectUri = 'https://$monitoringHost$_callbackPath';
+
+const _unexpectedPage = ResponseApiException(
+  _service,
+  'la pagina di accesso è cambiata o richiede una verifica aggiuntiva: serve aggiornare l\'app.',
+);
+
+const _wrongCredentials = AuthApiException(_service, 'email o password non corrette.');
+const _refused = ResponseApiException(_service, 'accesso rifiutato dal servizio, riprova più tardi.');
+
+final class SolarEdgeSession {
+  const SolarEdgeSession({required this.accessToken, required this.cookies, required this.startedAt});
+
+  final String accessToken;
+  final CookieStore cookies;
+  final DateTime startedAt;
+
+  SolarEdgeSession withCookies(CookieStore cookies) =>
+      SolarEdgeSession(accessToken: accessToken, cookies: cookies, startedAt: startedAt);
+}
+
+/// Signs in the way the SolarEdge website does. This is not an official API: the flow
+/// follows github.com/Solarlibs/solaredge-web (Apache-2.0).
+final class SolarEdgeLogin {
+  const SolarEdgeLogin({
+    required this._email,
+    required this._password,
+    required this._client,
+  });
+
+  final String _email;
+  final String _password;
+  final http.Client _client;
+
+  Future<SolarEdgeSession> signIn(DateTime now) async {
+    final pkce = Pkce.generate();
+    final authorize = Uri.https(_loginHost, '/oauth2/authorize', {
+      'client_id': _clientId,
+      'response_type': 'code',
+      'redirect_uri': _redirectUri,
+      'code_challenge': pkce.challenge,
+      'code_challenge_method': 'S256',
+    });
+
+    final loginPage = await _follow(http.Request('GET', authorize), const CookieStore(), onDenied: _refused);
+    final authorized = loginPage.code == null ? await _submitCredentials(loginPage) : loginPage;
+    final code = authorized.code;
+    if (code == null) throw _unexpectedPage;
+
+    return _openSession(code: code, verifier: pkce.verifier, cookies: authorized.cookies, now: now);
+  }
+
+  Future<_Hop> _submitCredentials(_Hop page) async {
+    final form = LoginForm.parse(page.body, pageUrl: page.url);
+    if (form == null || form.action.host != _loginHost) throw _unexpectedPage;
+
+    final request = http.Request('POST', form.action)
+      ..bodyFields = form.fill(username: _email, password: _password);
+    final result = await _follow(request, page.cookies, onDenied: _wrongCredentials);
+    if (result.code != null) return result;
+
+    // Showing the same form again is how the page says that the credentials are wrong.
+    throw LoginForm.parse(result.body, pageUrl: result.url) == null
+        ? _unexpectedPage
+        : _wrongCredentials;
+  }
+
+  Future<SolarEdgeSession> _openSession({
+    required String code,
+    required String verifier,
+    required CookieStore cookies,
+    required DateTime now,
+  }) async {
+    final tokenResponse = await _post(
+      http.Request('POST', Uri.https(_loginHost, '/oauth2/token'))
+        ..bodyFields = {
+          'grant_type': 'authorization_code',
+          'client_id': _clientId,
+          'redirect_uri': _redirectUri,
+          'code': code,
+          'code_verifier': verifier,
+        },
+      cookies,
+    );
+    final tokens = decodeObject(_service, tokenResponse);
+    final accessToken = tokens['access_token'];
+    if (accessToken is! String || accessToken.isEmpty) throw _unexpectedPage;
+
+    final exchange = Uri.https(monitoringHost, '/services/auth/token', {'legacy': 'false'});
+    final sessionResponse = await _post(
+      http.Request('POST', exchange)
+        ..headers['authorization'] = 'Bearer $accessToken'
+        ..headers['content-type'] = 'application/json'
+        ..body = jsonEncode(tokens),
+      cookies,
+    );
+    return SolarEdgeSession(
+      accessToken: accessToken,
+      cookies: cookies.withResponse(exchange, setCookies(sessionResponse)),
+      startedAt: now,
+    );
+  }
+
+  Future<http.Response> _post(http.Request request, CookieStore cookies) async {
+    final response = await sendWithCookies(_client, request, cookies);
+    checkStatus(_service, response, onDenied: _refused);
+    return response;
+  }
+
+  /// Follows redirects by hand, to collect cookies and to stop at the callback, whose
+  /// address carries the authorization code.
+  Future<_Hop> _follow(http.Request first, CookieStore initial, {required ApiException onDenied}) async {
+    var request = first;
+    var cookies = initial;
+    for (var i = 0; i < _maxRedirects; i++) {
+      final response = await sendWithCookies(_client, request, cookies);
+      cookies = cookies.withResponse(request.url, setCookies(response));
+
+      final location = response.headers['location'];
+      final isRedirect = response.statusCode >= 300 && response.statusCode < 400 && location != null;
+      if (!isRedirect) {
+        checkStatus(_service, response, onDenied: onDenied);
+        return _Hop(url: request.url, cookies: cookies, body: response.body);
+      }
+
+      final parsed = Uri.tryParse(location);
+      if (parsed == null) throw _unexpectedPage;
+      final target = request.url.resolveUri(parsed);
+      if (target.host == monitoringHost && target.path == _callbackPath) {
+        return _Hop(url: target, cookies: cookies, code: target.queryParameters['code']);
+      }
+      request = http.Request('GET', target);
+    }
+    throw _unexpectedPage;
+  }
+}
+
+/// Sends [request] to SolarEdge only, over HTTPS only, without following redirects.
+Future<http.Response> sendWithCookies(http.Client client, http.Request request, CookieStore cookies) {
+  final url = request.url;
+  final isSolarEdge = url.host == 'solaredge.com' || url.host.endsWith('.solaredge.com');
+  if (url.scheme != 'https' || !isSolarEdge) throw _unexpectedPage;
+
+  request.followRedirects = false;
+  final cookieHeader = cookies.headerFor(url);
+  if (cookieHeader != null) request.headers['cookie'] = cookieHeader;
+  return sendGuarded(_service, client, request);
+}
+
+List<String> setCookies(http.Response response) => response.headersSplitValues['set-cookie'] ?? const [];
+
+final class _Hop {
+  const _Hop({required this.url, required this.cookies, this.body = '', this.code});
+
+  final Uri url;
+  final CookieStore cookies;
+  final String body;
+  final String? code;
+}
