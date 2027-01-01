@@ -1,4 +1,4 @@
-# Branches of the project. After cloning: git flow init --shared, or git flow config sync
+# Branches of the project. After cloning: git flow config sync
 [gitflow]
 	version = 1.0
 	initialized = true
