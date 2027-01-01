@@ -1,6 +1,7 @@
 import '../../core/api/api_exception.dart';
 import '../../core/data/plant_repository.dart';
 import '../../core/energy/live_flow.dart';
+import '../../shared/failure_texts.dart';
 import '../../shared/format.dart';
 
 // The inverter reports about every 5 minutes: after three missed reports it is not "now".
@@ -19,16 +20,19 @@ LiveFlow liveFlowOf(LiveReading? reading, DateTime now) {
 }
 
 /// Why some live values are missing, one sentence for each service.
-List<String> liveProblems(LiveReading? reading, DateTime now) => reading == null
+List<String> liveProblems(LiveReading? reading, DateTime now, Formats formats) => reading == null
     ? const []
-    : [..._problem(ApiService.solarEdge, reading.solar, now), ..._problem(ApiService.foxEss, reading.fox, now)];
+    : [
+        ..._problem(ApiService.solarEdge, reading.solar, now, formats),
+        ..._problem(ApiService.foxEss, reading.fox, now, formats),
+      ];
 
-Iterable<String> _problem(ApiService service, SourceReading<Object> source, DateTime now) sync* {
+Iterable<String> _problem(ApiService service, SourceReading<Object> source, DateTime now, Formats formats) sync* {
   final savedAt = source.savedAt;
   if (source.error case final error?) {
-    yield '$error';
+    yield describeApiFailure(error, formats.texts);
   } else if (source.value != null && savedAt != null && _isOld(savedAt, now)) {
-    yield '${service.label}: dati fermi al ${formatDayTime(savedAt)}.';
+    yield formats.texts.liveStale(service.label, formats.dayTime(savedAt));
   }
 }
 

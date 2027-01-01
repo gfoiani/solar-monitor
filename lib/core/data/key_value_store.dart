@@ -1,16 +1,12 @@
-/// The phone refused to read or write. Shown to the user; never carries the cause, which
-/// could quote a stored value.
+/// The phone refused to read or write. It never carries the cause, which could quote a
+/// stored value.
 final class StorageException implements Exception {
-  const StorageException() : _advice = 'Riavvialo e riprova.';
+  const StorageException() : isBeyondRepair = false;
 
   /// Not even erasing works: only Android can still do it.
-  const StorageException.beyondRepair()
-    : _advice = 'Apri le impostazioni di Android, poi App, Solar Monitor, Memoria, e cancella i dati.';
+  const StorageException.beyondRepair() : isBeyondRepair = true;
 
-  final String _advice;
-
-  @override
-  String toString() => 'Il telefono non riesce a usare la sua memoria protetta. $_advice';
+  final bool isBeyondRepair;
 }
 
 /// Minimal async key/value contract, so that storage can be swapped in tests.

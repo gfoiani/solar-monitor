@@ -21,7 +21,7 @@ Future<http.Response> sendGuarded(ApiService service, http.Client client, http.R
     throw NetworkApiException(service);
   } on FormatException {
     // An invalid header. The original message quotes its value, which may be a secret.
-    throw ResponseApiException(service, 'richiesta non valida.');
+    throw ResponseApiException(service, ApiFailure.invalidRequest);
   }
 }
 
@@ -32,7 +32,7 @@ void checkStatus(ApiService service, http.Response response, {required ApiExcept
   throw switch (status) {
     401 || 403 => onDenied,
     429 => RateLimitApiException(service),
-    _ => ResponseApiException(service, 'errore del servizio (HTTP $status).'),
+    _ => ResponseApiException(service, ApiFailure.httpStatus, code: status),
   };
 }
 
@@ -43,5 +43,5 @@ Map<String, dynamic> decodeObject(ApiService service, http.Response response) {
   } on FormatException {
     // Reported below, together with valid JSON of the wrong shape.
   }
-  throw ResponseApiException(service, 'risposta non riconosciuta.');
+  throw ResponseApiException(service, ApiFailure.unrecognizedAnswer);
 }

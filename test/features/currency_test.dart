@@ -22,29 +22,17 @@ PeriodReading _reading(Period period) => PeriodReading(
   ),
 );
 
-AppSettings _with({PriceList? prices, Currency currency = Currency.eur}) => AppSettings(
-  solarEdge: bothAccounts.solarEdge,
-  foxEss: bothAccounts.foxEss,
-  prices: prices,
-  currency: currency,
-);
+AppSettings _with({PriceList? prices, Currency currency = Currency.eur}) =>
+    AppSettings(solarEdge: bothAccounts.solarEdge, foxEss: bothAccounts.foxEss, prices: prices, currency: currency);
 
 Finder _field(String label) => find.widgetWithText(TextFormField, label);
 
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
-
 Future<void> _choose(WidgetTester tester, String currency) async {
-  await _tap(tester, find.byTooltip('Impostazioni'));
-  await _tap(tester, find.text('Valuta'));
+  await scrollAndTap(tester, find.byTooltip('Impostazioni'));
+  await scrollAndTap(tester, find.text('Valuta'));
   await tester.scrollUntilVisible(find.textContaining(currency), 200, scrollable: find.byType(Scrollable).last);
-  await _tap(tester, find.textContaining(currency));
-  await tester.pageBack();
-  await tester.pumpAndSettle();
+  await scrollAndTap(tester, find.textContaining(currency));
+  await goBack(tester);
 }
 
 void main() {
@@ -52,13 +40,16 @@ void main() {
   final prices = PriceList.single(const EnergyPrices(buy: 0.20, sell: 0.05));
 
   testWidgets('a chosen currency is shown everywhere and converts nothing', (tester) async {
-    final store = await pumpApp(tester, settings: _with(prices: prices), repository: repository);
+    final store = await pumpApp(
+      tester,
+      settings: _with(prices: prices),
+      repository: repository,
+    );
     await _choose(tester, 'Franco svizzero');
 
     expect(find.textContaining('0,20 CHF'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await _tap(tester, find.text('Risparmio'));
+    await goBack(tester);
+    await scrollAndTap(tester, find.text('Risparmio'));
     // 15 days that use 1 kWh and sell 1.
     expect(find.text('3,75 CHF'), findsWidgets);
     expect(find.textContaining('€'), findsNothing);
@@ -69,9 +60,13 @@ void main() {
   });
 
   testWidgets('warns that the prices already typed are not converted', (tester) async {
-    await pumpApp(tester, settings: _with(prices: prices), repository: repository);
-    await _tap(tester, find.byTooltip('Impostazioni'));
-    await _tap(tester, find.text('Valuta'));
+    await pumpApp(
+      tester,
+      settings: _with(prices: prices),
+      repository: repository,
+    );
+    await scrollAndTap(tester, find.byTooltip('Impostazioni'));
+    await scrollAndTap(tester, find.text('Valuta'));
 
     expect(find.textContaining('non vengono convertiti'), findsOneWidget);
   });
@@ -82,17 +77,17 @@ void main() {
       settings: _with(currency: Currency.huf),
       repository: repository,
     );
-    await _tap(tester, find.text('Risparmio'));
-    await _tap(tester, find.text('Imposta i prezzi'));
+    await scrollAndTap(tester, find.text('Risparmio'));
+    await scrollAndTap(tester, find.text('Imposta i prezzi'));
     expect(find.text('Ft/kWh', skipOffstage: false), findsWidgets);
 
     await tester.enterText(_field('Quanto paghi'), '900');
     await tester.enterText(_field('Quanto ti pagano'), '5');
-    await _tap(tester, find.text('Salva'));
+    await scrollAndTap(tester, find.text('Salva'));
     expect(find.textContaining('500 Ft'), findsOneWidget);
 
     await tester.enterText(_field('Quanto paghi'), '38,5');
-    await _tap(tester, find.text('Salva'));
+    await scrollAndTap(tester, find.text('Salva'));
     expect((await SettingsStore(store).load())?.prices?.entries.single.prices.buy, 38.5);
   });
 
@@ -102,9 +97,9 @@ void main() {
       settings: _with(currency: Currency.chf),
       repository: repository,
     );
-    await _tap(tester, find.text('Risparmio'));
-    await _tap(tester, find.text('Imposta i prezzi'));
-    await _tap(tester, find.byIcon(Icons.help_outline).first);
+    await scrollAndTap(tester, find.text('Risparmio'));
+    await scrollAndTap(tester, find.text('Imposta i prezzi'));
+    await scrollAndTap(tester, find.byIcon(Icons.help_outline).first);
 
     expect(find.textContaining('Scontrino dell\'energia'), findsNothing);
     expect(find.textContaining('quote fisse'), findsOneWidget);

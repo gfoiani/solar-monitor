@@ -21,19 +21,13 @@ const _callbackPath = '/mfe/auth/callback';
 const monitoringHost = 'monitoring.solaredge.com';
 const _redirectUri = 'https://$monitoringHost$_callbackPath';
 
-const _unexpectedPage = ResponseApiException(
-  _service,
-  'la pagina di accesso è cambiata o richiede una verifica aggiuntiva: serve aggiornare l\'app.',
-);
+const _unexpectedPage = ResponseApiException(_service, ApiFailure.unexpectedLoginPage);
 
-const _wrongCredentials = AuthApiException(_service, 'email o password non corrette.');
+const _wrongCredentials = AuthApiException(_service, ApiFailure.wrongLogin);
 
 /// For every attempt after a refusal: nothing is sent any more, so say how to go on.
-const refusedBefore = AuthApiException(
-  _service,
-  'accesso già rifiutato. Controlla email e password in Impostazioni, Collegamenti, e salva per riprovare.',
-);
-const _refused = ResponseApiException(_service, 'accesso rifiutato dal servizio, riprova più tardi.');
+const refusedBefore = AuthApiException(_service, ApiFailure.refusedBefore);
+const _refused = ResponseApiException(_service, ApiFailure.loginRefused);
 
 final class SolarEdgeSession {
   const SolarEdgeSession({required this.accessToken, required this.cookies, required this.startedAt});

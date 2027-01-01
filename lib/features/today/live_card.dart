@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/plant_repository.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../shared/energy_colors.dart';
 import '../../shared/format.dart';
@@ -25,7 +26,7 @@ class LiveCard extends ConsumerWidget {
     // While the plant changes the old values belong to another one.
     final reading = live.isReloading ? null : live.value;
     return SectionCard(
-      title: 'In questo momento',
+      title: AppLocalizations.of(context).liveTitle,
       child: reading == null && live.isLoading
           ? const _Loading()
           : _LiveValues(reading: reading, capacity: capacity.isReloading ? null : capacity.value, now: now),
@@ -38,11 +39,11 @@ class _Loading extends StatelessWidget {
   const _Loading();
 
   @override
-  Widget build(BuildContext context) => const Row(
+  Widget build(BuildContext context) => Row(
     spacing: 16,
     children: [
-      SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 3)),
-      Expanded(child: Text('Leggo i dati dell\'impianto…')),
+      const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 3)),
+      Expanded(child: Text(AppLocalizations.of(context).liveLoading)),
     ],
   );
 }
@@ -56,11 +57,13 @@ class _LiveValues extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final formats = Formats.of(context);
+    final texts = formats.texts;
     final colors = EnergyColors.of(context);
     final reading = this.reading;
     final capacity = this.capacity;
     final flow = liveFlowOf(reading, now);
-    final sentence = describeLive(flow);
+    final sentence = describeLive(flow, texts);
     final level = flow.batteryLevel;
     final gridPower = switch ((flow.gridImport, flow.gridExport)) {
       (final bought?, final sold?) => max(bought, sold),
@@ -77,48 +80,46 @@ class _LiveValues extends StatelessWidget {
         TileGrid(
           tiles: [
             StatTile(
-              label: 'Pannelli',
-              value: formatKw(flow.production),
+              label: texts.panels,
+              value: formats.kw(flow.production),
               icon: Icons.wb_sunny_outlined,
               color: colors.sun,
             ),
-            StatTile(label: 'Casa', value: formatKw(flow.home), icon: Icons.home_outlined, color: colors.home),
+            StatTile(label: texts.home, value: formats.kw(flow.home), icon: Icons.home_outlined, color: colors.home),
             StatTile(
-              label: 'Batteria',
-              value: formatPercent(level == null ? null : level / 100),
+              label: texts.battery,
+              value: formats.percent(level == null ? null : level / 100),
               icon: Icons.battery_charging_full,
               color: colors.battery,
               note: [
-                describeCharge(level: level, capacity: capacity?.value),
-                describeBattery(flow),
+                describeCharge(level: level, capacity: capacity?.value, formats: formats),
+                describeBattery(flow, texts),
               ].nonNulls.join('\n'),
             ),
             StatTile(
-              label: 'Rete',
-              value: formatKw(gridPower),
+              label: texts.grid,
+              value: formats.kw(gridPower),
               icon: Icons.electrical_services,
               color: colors.grid,
-              note: describeGrid(flow),
+              note: describeGrid(flow, texts),
             ),
           ],
         ),
         const SizedBox(height: 14),
         for (final problem in [
-          ...liveProblems(reading, now),
+          ...liveProblems(reading, now, formats),
           // When the live values fail too, FoxESS has already been named.
           if (capacity?.error != null && capacity?.value == null && reading?.fox.error == null)
-            'Capacità della batteria non disponibile.',
+            texts.capacityUnavailable,
         ]) ...[Text(problem, style: TextStyle(color: Theme.of(context).colorScheme.error)), const SizedBox(height: 8)],
-        Text(
-          '${_readAt(reading)}Valori indicativi: i due servizi si aggiornano in momenti diversi.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+        Text(_note(reading, formats), style: Theme.of(context).textTheme.bodySmall),
       ],
     );
   }
 
-  static String _readAt(LiveReading? reading) => switch (reading?.solar.savedAt ?? reading?.fox.savedAt) {
-    final time? => 'Letto alle ${formatTime(time)}. ',
-    null => '',
-  };
+  static String _note(LiveReading? reading, Formats formats) =>
+      switch (reading?.solar.savedAt ?? reading?.fox.savedAt) {
+        final time? => formats.texts.liveRoughReadAt(formats.time(time)),
+        null => formats.texts.liveRough,
+      };
 }

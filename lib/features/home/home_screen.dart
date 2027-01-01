@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../history/history_tab.dart';
 import '../savings/savings_tab.dart';
@@ -9,14 +10,19 @@ import '../setup/setup_screen.dart';
 import '../today/today_tab.dart';
 
 enum _Tab {
-  today('Oggi', Icons.wb_sunny_outlined),
-  history('Storico', Icons.bar_chart),
-  savings('Risparmio', Icons.savings_outlined);
+  today(Icons.wb_sunny_outlined),
+  history(Icons.bar_chart),
+  savings(Icons.savings_outlined);
 
-  const _Tab(this.label, this.icon);
+  const _Tab(this.icon);
 
-  final String label;
   final IconData icon;
+
+  String label(AppLocalizations texts) => switch (this) {
+    today => texts.tabToday,
+    history => texts.tabHistory,
+    savings => texts.tabSavings,
+  };
 }
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -56,13 +62,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
     final isDemo = ref.watch(settingsProvider.select((s) => s.value?.isDemo ?? false));
     return Scaffold(
       appBar: AppBar(
         title: const Text('Solar Monitor'),
         actions: [
           IconButton(
-            tooltip: 'Impostazioni',
+            tooltip: texts.settings,
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => _open(const SettingsScreen()),
           ),
@@ -83,7 +90,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab.index,
         onDestinationSelected: (index) => setState(() => _tab = _Tab.values[index]),
-        destinations: [for (final tab in _Tab.values) NavigationDestination(icon: Icon(tab.icon), label: tab.label)],
+        destinations: [
+          for (final tab in _Tab.values) NavigationDestination(icon: Icon(tab.icon), label: tab.label(texts)),
+        ],
       ),
     );
   }
@@ -96,6 +105,7 @@ class _DemoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     return ColoredBox(
       color: scheme.tertiaryContainer,
@@ -105,11 +115,11 @@ class _DemoBanner extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Dati di esempio, non del tuo impianto',
+                texts.sampleDataBanner,
                 style: TextStyle(color: scheme.onTertiaryContainer, fontWeight: FontWeight.w600),
               ),
             ),
-            TextButton(onPressed: onConnect, child: const Text('Collega')),
+            TextButton(onPressed: onConnect, child: Text(texts.connect)),
           ],
         ),
       ),

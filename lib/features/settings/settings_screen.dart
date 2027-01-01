@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api/api_exception.dart';
 import '../../providers.dart';
 import '../../shared/format.dart';
 import '../setup/setup_screen.dart';
+import 'currency_screen.dart';
 import 'delete_dialog.dart';
+import 'language_screen.dart';
 import 'prices_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -12,32 +15,53 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final formats = Formats.of(context);
+    final texts = formats.texts;
+    final currency = ref.watch(currencyProvider);
     final settings = ref.watch(settingsProvider).value;
     final prices = settings?.prices?.at(ref.watch(clockProvider)());
-    String status(Object? account) => account == null ? 'Non collegato' : 'Collegato';
+    String status(Object? account) => account == null ? texts.notConnected : texts.connected;
+    void open(Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
     return Scaffold(
-      appBar: AppBar(title: const Text('Impostazioni')),
+      appBar: AppBar(title: Text(texts.settings)),
       body: ListView(
         children: [
           ListTile(
             leading: const Icon(Icons.link),
-            title: const Text('Collegamenti'),
-            subtitle: Text('SolarEdge: ${status(settings?.solarEdge)}\nFoxESS: ${status(settings?.foxEss)}'),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SetupScreen())),
+            title: Text(texts.connections),
+            subtitle: Text(
+              [
+                texts.serviceSays(ApiService.solarEdge.label, status(settings?.solarEdge)),
+                texts.serviceSays(ApiService.foxEss.label, status(settings?.foxEss)),
+              ].join('\n'),
+            ),
+            onTap: () => open(const SetupScreen()),
           ),
           ListTile(
-            leading: const Icon(Icons.euro),
-            title: const Text('Prezzi dell\'energia'),
+            leading: const Icon(Icons.payments_outlined),
+            title: Text(texts.energyPrices),
             subtitle: Text(
               prices == null
-                  ? 'Da impostare'
-                  : 'Ora paghi ${formatPrice(prices.buy)} €, ti pagano ${formatPrice(prices.sell)} € al kWh',
+                  ? texts.pricesToSet
+                  : texts.pricesNow(formats.priceIn(currency, prices.buy), formats.priceIn(currency, prices.sell)),
             ),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PricesScreen())),
+            onTap: () => open(const PricesScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.currency_exchange),
+            title: Text(texts.currency),
+            subtitle: Text(currencyTitle(currency, texts)),
+            onTap: () => open(const CurrencyScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.language),
+            title: Text(texts.language),
+            subtitle: Text(ref.watch(languageProvider).value?.nativeName ?? texts.phoneLanguage),
+            onTap: () => open(const LanguageScreen()),
           ),
           ListTile(
             leading: const Icon(Icons.delete_outline),
-            title: const Text('Cancella tutti i dati'),
+            title: Text(texts.deleteAll),
             onTap: () => confirmAndDeleteEverything(context, ref),
           ),
         ],

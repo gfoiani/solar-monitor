@@ -2,44 +2,40 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../core/api/api_exception.dart';
 import '../core/data/plant_repository.dart';
 import '../core/energy/period.dart';
 import '../core/energy/period_energy.dart';
+import 'failure_texts.dart';
 import 'format.dart';
 import 'section_card.dart';
 
 /// Everything the reader must know before trusting the numbers of a period.
-List<Widget> periodNotices(PeriodReading reading, PeriodEnergy energy, DateTime now) {
+List<Widget> periodNotices(PeriodReading reading, PeriodEnergy energy, DateTime now, Formats formats) {
+  final texts = formats.texts;
   final gaps = energy.gaps.length;
   final knownUntil = energy.knownUntil;
-  final steps = gaps == 1 ? _oneStep(energy.period.kind) : '$gaps ${_steps(energy.period.kind)}';
+  final step = _stepName(energy.period.kind);
   final missing = energy.missingFromBuckets;
   final isLate = energy.period.isOngoing(now) && knownUntil != null && knownUntil.isBefore(energy.period.bucketOf(now));
   return [
-    ..._sourceNotices(ApiService.solarEdge, reading.solar, whenMissing: 'la produzione non è disponibile'),
-    ..._sourceNotices(ApiService.foxEss, reading.fox, whenMissing: 'consumi, rete e batteria non sono disponibili'),
+    ..._sourceNotices(
+      reading.solar,
+      formats,
+      whenMissing: texts.solarUnavailable,
+      whenNotConnected: texts.solarNotConnected,
+    ),
+    ..._sourceNotices(reading.fox, formats, whenMissing: texts.foxUnavailable, whenNotConnected: texts.foxNotConnected),
     if (gaps > 0)
       energy.hasCompleteTotals
-          ? NoticeCard(message: 'Nel grafico ${gaps == 1 ? 'manca' : 'mancano'} $steps, ma i totali sono completi.')
-          : NoticeCard(isProblem: true, message: '${gaps == 1 ? 'Manca' : 'Mancano'} $steps: i totali sono parziali.')
+          ? NoticeCard(message: texts.gapsInChart(step, gaps))
+          : NoticeCard(isProblem: true, message: texts.gapsInTotals(step, gaps))
     else if (missing > _roundingLossKwh)
-      NoticeCard(
-        message:
-            'Nel grafico mancano almeno ${formatKwh(missing)}: FoxESS non ha registrato tutte le ore. '
-            'I totali sono completi.',
-      ),
-    if (energy.isSumOfHours)
-      const NoticeCard(message: 'Totali ricavati dalle singole ore: possono essere un po\' più bassi del reale.'),
-    if (isLate) NoticeCard(message: _lateness(energy.period.kind, knownUntil)),
+      NoticeCard(message: texts.chartLoses(formats.kwh(missing))),
+    if (energy.isSumOfHours) NoticeCard(message: texts.totalsFromHours),
+    if (isLate) NoticeCard(message: _lateness(energy.period.kind, knownUntil, formats)),
     if (energy.summary case final summary?
         when summary.imbalance > max(_smallImbalanceKwh, summary.consumption * _smallImbalanceRatio))
-      NoticeCard(
-        isProblem: true,
-        message:
-            'I due sistemi non concordano per ${formatKwh(summary.imbalance)}: '
-            'un sensore potrebbe essere assente o montato male.',
-      ),
+      NoticeCard(isProblem: true, message: texts.systemsDisagree(formats.kwh(summary.imbalance))),
   ];
 }
 
@@ -49,40 +45,39 @@ const _roundingLossKwh = 1.5;
 const _smallImbalanceKwh = 0.5;
 const _smallImbalanceRatio = 0.05;
 
-List<Widget> _sourceNotices(ApiService service, SourceReading<Object> reading, {required String whenMissing}) {
+List<Widget> _sourceNotices(
+  SourceReading<Object> reading,
+  Formats formats, {
+  required String whenMissing,
+  required String whenNotConnected,
+}) {
+  final texts = formats.texts;
   final error = reading.error;
   final savedAt = reading.savedAt;
   if (error != null) {
     final fallback = switch ((reading.value, savedAt)) {
-      (null, _) => 'Per ora $whenMissing.',
-      (_, final savedAt?) => 'Vedi i dati salvati il ${formatDayTime(savedAt)}.',
+      (null, _) => whenMissing,
+      (_, final savedAt?) => texts.savedData(formats.dayTime(savedAt)),
       // Part of a week: the missing days are counted on their own.
-      _ => 'Vedi solo una parte dei dati.',
+      _ => texts.partialData,
     };
-    return [NoticeCard(isProblem: true, message: '$error $fallback')];
+    return [NoticeCard(isProblem: true, message: '${describeApiFailure(error, texts)} $fallback')];
   }
-  return [
-    if (reading.value == null && savedAt == null)
-      NoticeCard(message: '${service.label} non è collegato: $whenMissing.'),
-  ];
+  return [if (reading.value == null && savedAt == null) NoticeCard(message: whenNotConnected)];
 }
 
 /// [knownUntil] is the first moment that is not known.
-String _lateness(PeriodKind kind, DateTime knownUntil) => switch (kind) {
-  PeriodKind.day => 'Dati arrivati fino alle ${formatTime(knownUntil)}.',
-  PeriodKind.week || PeriodKind.month =>
-    'I totali arrivano fino al ${formatDayMonth(DateTime(knownUntil.year, knownUntil.month, knownUntil.day - 1))}.',
-  PeriodKind.year => 'I totali arrivano fino a ${formatPeriod(Period.month(knownUntil).previous)}.',
+String _lateness(PeriodKind kind, DateTime knownUntil, Formats formats) => switch (kind) {
+  PeriodKind.day => formats.texts.knownUntilHour(formats.time(knownUntil)),
+  PeriodKind.week || PeriodKind.month => formats.texts.knownUntilDay(
+    formats.dayMonth(DateTime(knownUntil.year, knownUntil.month, knownUntil.day - 1)),
+  ),
+  PeriodKind.year => formats.texts.knownUntilMonth(formats.period(Period.month(knownUntil).previous)),
 };
 
-String _steps(PeriodKind kind) => switch (kind) {
-  PeriodKind.day => 'ore',
-  PeriodKind.week || PeriodKind.month => 'giorni',
-  PeriodKind.year => 'mesi',
-};
-
-String _oneStep(PeriodKind kind) => switch (kind) {
-  PeriodKind.day => 'un\'ora',
-  PeriodKind.week || PeriodKind.month => 'un giorno',
-  PeriodKind.year => 'un mese',
+/// The names that the translations choose their words by.
+String _stepName(PeriodKind kind) => switch (kind) {
+  PeriodKind.day => 'hour',
+  PeriodKind.week || PeriodKind.month => 'day',
+  PeriodKind.year => 'month',
 };

@@ -33,12 +33,12 @@ String buildProbeReport({
       _Total.of(period.buckets.map((b) => sumAt(period, b, solar ?? const [], value)));
   final production = solarTotal((r) => r.production);
   return [
-    'Giorno ${_two(day.day)}/${_two(day.month)}/${day.year}',
+    'Day ${day.year}-${_two(day.month)}-${_two(day.day)}',
     '',
-    if (solar == null) 'SolarEdge: nessun dato' else ..._solarLines(production, solarTotal((r) => r.consumption)),
+    if (solar == null) 'SolarEdge: no data' else ..._solarLines(production, solarTotal((r) => r.consumption)),
     '',
-    if (fox == null) 'FoxESS: nessun dato' else ..._foxLines(fox, period),
-    if (fox != null) 'Batteria, capacità nominale: ${_kwh(batteryCapacity)}',
+    if (fox == null) 'FoxESS: no data' else ..._foxLines(fox, period),
+    if (fox != null) 'Battery, nominal capacity: ${_kwh(batteryCapacity)}',
     if (secondMeter != null) _secondMeterLine(diagnoseSecondMeter(secondMeter, solarProduction: production.kwh)),
     if (solar != null && fox != null) ...[
       '',
@@ -48,8 +48,8 @@ String buildProbeReport({
 }
 
 List<String> _solarLines(_Total production, _Total consumption) => [
-  'Produzione SolarEdge: $production',
-  if (consumption.kwh != null) 'Consumo secondo SolarEdge: $consumption',
+  'SolarEdge production: $production',
+  if (consumption.kwh != null) 'Consumption according to SolarEdge: $consumption',
 ];
 
 List<String> _foxLines(FoxReport fox, Period period) {
@@ -60,21 +60,20 @@ List<String> _foxLines(FoxReport fox, Period period) {
   final isBatteryStill =
       charge.isComplete && discharge.isComplete && (charge.kwh ?? 0) + (discharge.kwh ?? 0) < _noiseEnergyKwh;
   return [
-    'Produzione secondo FoxESS: ${total(fox.production)}',
-    'Consumo secondo FoxESS: ${total(fox.load)}',
-    'Prelievo dalla rete: ${total(fox.gridImport)}',
-    'Immissione in rete: ${total(fox.gridExport)}',
-    'Batteria, carica: $charge',
-    'Batteria, scarica: $discharge',
-    if (isBatteryStill) 'ATTENZIONE: La batteria non ha lavorato in questo giorno.',
+    'Production according to FoxESS: ${total(fox.production)}',
+    'Consumption according to FoxESS: ${total(fox.load)}',
+    'Bought from the grid: ${total(fox.gridImport)}',
+    'Sold to the grid: ${total(fox.gridExport)}',
+    'Battery, charged: $charge',
+    'Battery, discharged: $discharge',
+    if (isBatteryStill) 'WARNING: The battery did not work on this day.',
   ];
 }
 
 String _secondMeterLine(SecondMeter state) => switch (state) {
-  SecondMeter.measuring => 'Secondo sensore (CT2): misura potenza.',
-  SecondMeter.silent =>
-    'Secondo sensore (CT2): nessuna misura, anche se i pannelli hanno prodotto. Manca o non è attivo.',
-  SecondMeter.unknown => 'Secondo sensore (CT2): non valutabile, servono letture in un giorno con produzione.',
+  SecondMeter.measuring => 'Second meter (CT2): it measures power.',
+  SecondMeter.silent => 'Second meter (CT2): no readings, although the panels worked. Missing or not active.',
+  SecondMeter.unknown => 'Second meter (CT2): cannot tell, it takes readings from a day with production.',
 };
 
 List<String> _mergedLines(PeriodEnergy energy) {
@@ -83,18 +82,18 @@ List<String> _mergedLines(PeriodEnergy energy) {
   final imbalance = summary?.imbalance ?? 0;
   return [
     if (summary != null && energy.missingFromBuckets > 0)
-      'Totali del giorno: prodotta ${_kwh(summary.production)}, prelevata ${_kwh(summary.gridImport)}, '
-          'immessa ${_kwh(summary.gridExport)}, caricata ${_kwh(summary.batteryCharge)}, '
-          'scaricata ${_kwh(summary.batteryDischarge)}',
-    'Consumo ricalcolato: ${_kwh(summary?.consumption)}$note',
-    'Autoconsumo: ${_percent(summary?.selfConsumptionRatio)}$note',
-    'Autosufficienza: ${_percent(summary?.selfSufficiencyRatio)}$note',
-    if (energy.gaps.isNotEmpty) 'Ore senza dati: ${energy.gaps.map((g) => g.hour).join(', ')}',
-    if (imbalance > _noiseEnergyKwh) 'ATTENZIONE: i due sistemi non concordano per ${_kwh(imbalance)}.',
+      'Totals of the day: produced ${_kwh(summary.production)}, bought ${_kwh(summary.gridImport)}, '
+          'sold ${_kwh(summary.gridExport)}, charged ${_kwh(summary.batteryCharge)}, '
+          'discharged ${_kwh(summary.batteryDischarge)}',
+    'Recalculated consumption: ${_kwh(summary?.consumption)}$note',
+    'Self-consumption: ${_percent(summary?.selfConsumptionRatio)}$note',
+    'Self-sufficiency: ${_percent(summary?.selfSufficiencyRatio)}$note',
+    if (energy.gaps.isNotEmpty) 'Hours without data: ${energy.gaps.map((g) => g.hour).join(', ')}',
+    if (imbalance > _noiseEnergyKwh) 'WARNING: the two systems disagree by ${_kwh(imbalance)}.',
   ];
 }
 
-const _partialNote = ' (parziale)';
+const _partialNote = ' (partial)';
 
 /// A sum that remembers whether every hour was known, so that missing data never passes
 /// for a full day or for zero.
@@ -114,5 +113,5 @@ final class _Total {
 }
 
 String _two(int value) => '$value'.padLeft(2, '0');
-String _kwh(double? value) => value == null ? 'n.d.' : '${value.toStringAsFixed(2).replaceAll('.', ',')} kWh';
-String _percent(double? ratio) => ratio == null ? 'n.d.' : '${(ratio * 100).round()}%';
+String _kwh(double? value) => value == null ? 'n/a' : '${value.toStringAsFixed(2)} kWh';
+String _percent(double? ratio) => ratio == null ? 'n/a' : '${(ratio * 100).round()}%';

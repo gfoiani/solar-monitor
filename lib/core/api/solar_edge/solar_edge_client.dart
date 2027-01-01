@@ -17,7 +17,7 @@ const _pauseAfterFailure = Duration(minutes: 30);
 
 // Long enough not to send the password at every refresh, short enough for a weak signal.
 const _pauseAfterLostAnswer = Duration(minutes: 5);
-const _denied = AuthApiException(_service, 'l\'account non può leggere questo impianto.');
+const _denied = AuthApiException(_service, ApiFailure.noAccess);
 const _measurementTypes = [
   'production',
   'consumption',
@@ -73,7 +73,7 @@ final class SolarEdgeClient implements SolarSource {
     final measurements = switch (json) {
       {'measurements': final List<dynamic> list} => list,
       {'chart': {'measurements': final List<dynamic> list}} => list,
-      _ => throw const ResponseApiException(_service, 'risposta non riconosciuta.'),
+      _ => throw const ResponseApiException(_service, ApiFailure.unrecognizedAnswer),
     };
     return List.unmodifiable(
       measurements

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/energy/currency.dart';
 import '../../core/energy/period.dart';
 import '../../core/energy/prices.dart';
 import '../../core/energy/savings.dart';
@@ -19,15 +20,15 @@ class SavingsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final formats = Formats.of(context);
+    final texts = formats.texts;
     final period = ref.watch(savingsPeriodProvider);
     final prices = ref.watch(settingsProvider.select((s) => s.value?.prices));
     if (prices == null) {
       return MessageView(
-        icon: Icons.euro,
-        message:
-            'Per calcolare il risparmio servono due prezzi: quanto paghi l\'energia, che trovi in '
-            'bolletta, e quanto ti pagano quella che vendi.',
-        actionLabel: 'Imposta i prezzi',
+        icon: Icons.payments_outlined,
+        message: texts.savingsNeedPrices,
+        actionLabel: texts.setPrices,
         onAction: () => addFirstPrice(context, ref),
       );
     }
@@ -48,9 +49,13 @@ class SavingsTab extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
-              ...periodNotices(reading, energy, now),
+              ...periodNotices(reading, energy, now, formats),
               if (Savings.over(energy, prices) case final savings?)
-                _SavingsCard(savings: savings, prices: {for (final bucket in energy.buckets) prices.at(bucket.start)}),
+                _SavingsCard(
+                  savings: savings,
+                  prices: {for (final bucket in energy.buckets) prices.at(bucket.start)},
+                  currency: ref.watch(currencyProvider),
+                ),
             ],
           ),
         ),
@@ -60,43 +65,51 @@ class SavingsTab extends ConsumerWidget {
 }
 
 class _SavingsCard extends StatelessWidget {
-  const _SavingsCard({required this.savings, required this.prices});
+  const _SavingsCard({required this.savings, required this.prices, required this.currency});
 
   final Savings savings;
 
   /// Those that were valid at some time in the period.
   final Set<EnergyPrices> prices;
+  final Currency currency;
 
-  String get _priceNote => prices.length == 1
-      ? 'paghi ${formatPrice(prices.single.buy)} € e ti pagano ${formatPrice(prices.single.sell)} € al kWh'
-      : 'ogni mese è calcolato con il prezzo che valeva allora';
+  String _note(Formats formats) => prices.length == 1
+      ? formats.texts.savingsNoteOnePrice(
+          formats.priceIn(currency, prices.single.buy),
+          formats.priceIn(currency, prices.single.sell),
+        )
+      : formats.texts.savingsNoteManyPrices;
 
   @override
   Widget build(BuildContext context) {
+    final formats = Formats.of(context);
+    final texts = formats.texts;
     final text = Theme.of(context).textTheme;
     final hasEarned = savings.actualCost < 0;
     return SectionCard(
-      title: 'Hai risparmiato',
+      title: texts.savedTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(formatEuro(savings.total), style: text.displayMedium?.copyWith(fontWeight: FontWeight.w600)),
+            child: Text(
+              formats.money(savings.total, currency),
+              style: text.displayMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
           ),
           const SizedBox(height: 12),
-          _Line(label: 'Grazie ai pannelli', value: savings.fromPanels),
-          _Line(label: 'Grazie alla batteria', value: savings.fromBattery),
+          _Line(label: texts.savedByPanels, value: formats.money(savings.fromPanels, currency)),
+          _Line(label: texts.savedByBattery, value: formats.money(savings.fromBattery, currency)),
           const Divider(height: 28),
-          _Line(label: 'Senza impianto avresti speso', value: savings.costWithoutPlant),
-          _Line(label: hasEarned ? 'Invece hai guadagnato' : 'Invece hai speso', value: savings.actualCost.abs()),
-          const SizedBox(height: 12),
-          Text(
-            'È una stima sulla sola energia: $_priceNote. Non comprende le quote fisse della '
-            'bolletta né il costo dell\'impianto.',
-            style: text.bodySmall,
+          _Line(label: texts.costWithoutPlant, value: formats.money(savings.costWithoutPlant, currency)),
+          _Line(
+            label: hasEarned ? texts.earnedInstead : texts.spentInstead,
+            value: formats.money(savings.actualCost.abs(), currency),
           ),
+          const SizedBox(height: 12),
+          Text(_note(formats), style: text.bodySmall),
         ],
       ),
     );
@@ -107,7 +120,7 @@ class _Line extends StatelessWidget {
   const _Line({required this.label, required this.value});
 
   final String label;
-  final double value;
+  final String value;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -117,7 +130,7 @@ class _Line extends StatelessWidget {
         spacing: 12,
         children: [
           Expanded(child: Text(label)),
-          Text(formatEuro(value), style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),
     ),

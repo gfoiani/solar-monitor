@@ -7,13 +7,16 @@ import 'package:http/http.dart' as http;
 import 'core/api/fox_ess/fox_ess_client.dart';
 import 'core/api/solar_edge/solar_edge_client.dart';
 import 'core/data/account_checker.dart';
+import 'core/data/app_language.dart';
 import 'core/data/app_settings.dart';
 import 'core/data/cloud_plant_repository.dart';
 import 'core/data/demo_plant_repository.dart';
 import 'core/data/key_value_store.dart';
+import 'core/data/language_store.dart';
 import 'core/data/plant_repository.dart';
 import 'core/data/rejected_login_store.dart';
 import 'core/data/settings_store.dart';
+import 'core/energy/currency.dart';
 import 'core/energy/period.dart';
 import 'core/energy/prices.dart';
 import 'storage/platform_stores.dart';
@@ -31,11 +34,27 @@ final httpClientProvider = Provider<http.Client>((ref) {
 
 final secureStoreProvider = Provider<KeyValueStore>((ref) => const SecureKeyValueStore());
 final cacheStoreProvider = Provider<ReadingStore>((ref) => CacheKeyValueStore());
+final preferenceStoreProvider = Provider<KeyValueStore>((ref) => PreferenceKeyValueStore());
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 final accountCheckerProvider = Provider<AccountChecker>(
   (ref) => AccountChecker(client: ref.watch(httpClientProvider), now: ref.watch(clockProvider)),
 );
+
+// ---- Language --------------------------------------------------------------------
+
+/// Null to follow the phone.
+final languageProvider = AsyncNotifierProvider<LanguageNotifier, AppLanguage?>(LanguageNotifier.new);
+
+class LanguageNotifier extends AsyncNotifier<AppLanguage?> {
+  @override
+  Future<AppLanguage?> build() => LanguageStore(ref.watch(preferenceStoreProvider)).load();
+
+  Future<void> choose(AppLanguage? language) async {
+    await LanguageStore(ref.read(preferenceStoreProvider)).save(language);
+    state = AsyncData(language);
+  }
+}
 
 // ---- Settings --------------------------------------------------------------------
 
@@ -55,12 +74,20 @@ class SettingsNotifier extends AsyncNotifier<AppSettings?> {
 
   Future<void> savePrices(PriceList? prices) async => save((state.value ?? const AppSettings()).withPrices(prices));
 
+  Future<void> saveCurrency(Currency currency) async =>
+      save((state.value ?? const AppSettings()).withCurrency(currency));
+
   /// See `AccountActions.deleteEverything`, which also forgets the readings.
   Future<void> clear() async {
     await _store.clear();
     state = const AsyncData(null);
   }
 }
+
+/// What the prices are in.
+final currencyProvider = Provider<Currency>(
+  (ref) => ref.watch(settingsProvider.select((s) => s.value?.currency ?? Currency.eur)),
+);
 
 // ---- Plant -------------------------------------------------------------------------
 

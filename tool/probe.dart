@@ -17,15 +17,15 @@ import 'package:solar_monitor/core/energy/period.dart';
 Future<void> main(List<String> args) async {
   final day = args.isEmpty ? _yesterday() : parseDay(args.first);
   final file = File('.env');
-  if (day == null) return _fail('Data non valida. Esempio: 2026-12-31');
-  if (!file.existsSync()) return _fail('Manca il file .env: copia .env.example e compilalo.');
+  if (day == null) return _fail('Invalid date. Example: 2026-12-31');
+  if (!file.existsSync()) return _fail('No .env file: copy .env.example and fill it in.');
 
   final env = parseDotEnv(file.readAsStringSync());
   final client = http.Client();
   try {
     final solar = _solarEdge(env, client);
     final fox = await _attempt('FoxESS', () => _foxEss(env, client));
-    if (solar == null && fox == null) return _fail('Nessun dato letto.');
+    if (solar == null && fox == null) return _fail('No data read.');
 
     // The same path as the app, without saving anything.
     final repository = CloudPlantRepository(
@@ -39,14 +39,14 @@ Future<void> main(List<String> args) async {
     final reading = await repository.period(Period.day(day));
     final capacity = await repository.batteryCapacity();
     for (final error in [reading.solar.error, reading.fox.error, capacity.error].nonNulls) {
-      stderr.writeln('Lettura fallita: $error');
+      stderr.writeln('Reading failed: $error');
     }
-    if (reading.solar.value == null && reading.fox.value == null) return _fail('Nessun dato letto.');
+    if (reading.solar.value == null && reading.fox.value == null) return _fail('No data read.');
     final report = buildProbeReport(
       day: day,
       solar: reading.solar.value,
       fox: reading.fox.value,
-      secondMeter: fox == null ? null : await _attempt('FoxESS, sensore CT2', () => fox.secondMeter(day)),
+      secondMeter: fox == null ? null : await _attempt('FoxESS, CT2 meter', () => fox.secondMeter(day)),
       batteryCapacity: capacity.value,
       total: reading.total,
     );
@@ -61,11 +61,11 @@ SolarEdgeClient? _solarEdge(Map<String, String> env, http.Client client) {
   final password = env['SOLAREDGE_PASSWORD'] ?? '';
   final siteId = env['SOLAREDGE_SITE_ID'] ?? '';
   if ([email, password, siteId].any((v) => v.isEmpty)) {
-    stdout.writeln('SolarEdge: dati mancanti in .env, salto.');
+    stdout.writeln('SolarEdge: values missing in .env, skipped.');
     return null;
   }
   if (!SolarEdgeClient.isValidSiteId(siteId)) {
-    stderr.writeln('SolarEdge: SOLAREDGE_SITE_ID deve essere un numero.');
+    stderr.writeln('SolarEdge: SOLAREDGE_SITE_ID must be a number.');
     return null;
   }
   return SolarEdgeClient(email: email, password: password, siteId: siteId, client: client);
@@ -76,7 +76,7 @@ typedef _Fox = ({FoxEssDevice device, Future<List<double>> Function(DateTime day
 Future<_Fox?> _foxEss(Map<String, String> env, http.Client client) async {
   final apiKey = env['FOXESS_API_KEY'] ?? '';
   if (apiKey.isEmpty) {
-    stdout.writeln('FoxESS: chiave mancante in .env, salto.');
+    stdout.writeln('FoxESS: key missing in .env, skipped.');
     return null;
   }
   final fox = FoxEssClient(apiKey: apiKey, client: client);
@@ -92,16 +92,16 @@ Future<String?> _chooseDevice(FoxEssClient fox, String configured) async {
   if (configured.isNotEmpty) return configured;
   final devices = await fox.devices();
   if (devices.length == 1) {
-    stdout.writeln('FoxESS: trovato ${devices.single.model}.');
+    stdout.writeln('FoxESS: found ${devices.single.model}.');
     return devices.single.serial;
   }
   stdout.writeln(
     devices.isEmpty
-        ? 'FoxESS: nessun inverter in questo account.'
-        : 'FoxESS: più inverter, scegline uno in FOXESS_DEVICE_SN:',
+        ? 'FoxESS: no inverter in this account.'
+        : 'FoxESS: more than one inverter, set one in FOXESS_DEVICE_SN:',
   );
   for (final device in devices) {
-    stdout.writeln('  ${device.serial}  ${device.model}  batteria: ${device.hasBattery ? 'sì' : 'no'}');
+    stdout.writeln('  ${device.serial}  ${device.model}  battery: ${device.hasBattery ? 'yes' : 'no'}');
   }
   return null;
 }
@@ -111,9 +111,9 @@ Future<T?> _attempt<T>(String label, Future<T?> Function() read) async {
   try {
     return await read();
   } on ApiException catch (e) {
-    stderr.writeln('Lettura fallita ($label): ${e.message}');
+    stderr.writeln('Reading failed ($label): $e');
   } on ArgumentError catch (e) {
-    stderr.writeln('Configurazione non valida ($label): ${e.message}');
+    stderr.writeln('Invalid configuration ($label): ${e.message}');
   }
   return null;
 }

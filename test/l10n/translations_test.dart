@@ -19,9 +19,15 @@ Map<String, String> _messages(String code) {
   };
 }
 
-/// The names between braces that are values to fill in, not the cases of a choice.
-Set<String> _placeholders(String message) =>
-    RegExp(r'\{(\w+)(?=[,}])').allMatches(message).map((m) => m[1]!).toSet();
+/// The values that each message takes, as the Italian file declares them.
+Map<String, Set<String>> _placeholders() {
+  final json = jsonDecode(File('lib/l10n/app_it.arb').readAsStringSync()) as Map<String, dynamic>;
+  return {
+    for (final MapEntry(:key, :value) in json.entries)
+      if (value case {'placeholders': final Map<String, dynamic> names} when key.startsWith('@'))
+        key.substring(1): names.keys.toSet(),
+  };
+}
 
 void main() {
   final italian = _messages('it');
@@ -45,9 +51,11 @@ void main() {
     });
 
     test('every value reaches the translated text: $code', () {
-      for (final MapEntry(:key, :value) in italian.entries) {
-        final expected = _placeholders(value).difference({'currency'});
-        expect(_placeholders(messages[key]!).difference({'currency'}), expected, reason: key);
+      for (final MapEntry(:key, value: names) in _placeholders().entries) {
+        // Only the Italian texts tell one currency from another.
+        for (final name in names.difference({'currency'})) {
+          expect(messages[key], matches(RegExp('\\{$name[,}]')), reason: '$key, $name');
+        }
       }
     });
 

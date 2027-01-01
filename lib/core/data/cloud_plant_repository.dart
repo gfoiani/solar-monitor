@@ -210,7 +210,7 @@ final class CloudPlantRepository implements PlantRepository {
       if (hasData(value)) {
         if (!_isClosed) await _save(key, now, encode(value));
       } else if (saved != null) {
-        throw ResponseApiException(service, 'non ha mandato nessun dato.');
+        throw ResponseApiException(service, ApiFailure.noData);
       }
       return SourceReading(value: value, savedAt: now);
     } on ApiException catch (e) {

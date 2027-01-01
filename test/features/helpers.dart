@@ -96,3 +96,20 @@ Future<InMemoryKeyValueStore> pumpApp(
   if (!settles) await tester.pump();
   return store;
 }
+
+/// `pageBack` looks for the English tooltip, which the other languages translate.
+Future<void> goBack(WidgetTester tester) async {
+  await tester.tap(find.byType(BackButtonIcon).last);
+  await tester.pumpAndSettle();
+}
+
+/// Also reaches what a long list has not built yet.
+Future<void> scrollAndTap(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(finder, 100, scrollable: find.byType(Scrollable).last);
+  }
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}

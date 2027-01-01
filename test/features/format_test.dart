@@ -36,7 +36,7 @@ void main() {
   });
 
   test('numbers follow the country of the phone too', () {
-    expect(formatsIn('de', 'CH').number(1234.5, 2), '1’234.50');
+    expect(formatsIn('de', 'CH').number(1234.5, 2), "1'234.50");
   });
 
   test('a country without formats of its own uses those of the language', () {
@@ -72,7 +72,7 @@ void main() {
 
   test('names periods in the other languages', () {
     final day = Period.day(DateTime(2026, 7, 15));
-    expect(british.period(day), 'Wednesday 15 July 2026');
+    expect(british.period(day), 'Wednesday, 15 July 2026');
     expect(american.period(day), 'Wednesday, July 15, 2026');
     expect(german.period(day), 'Mittwoch, 15. Juli 2026');
     expect(french.period(day), 'mercredi 15 juillet 2026');

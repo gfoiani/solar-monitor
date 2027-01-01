@@ -1,6 +1,6 @@
 import 'period.dart';
 
-/// Average energy prices in euro per kWh, as read on the bill.
+/// Average energy prices per kWh, as read on the bill and in its currency.
 final class EnergyPrices {
   const EnergyPrices({required this.buy, required this.sell});
 

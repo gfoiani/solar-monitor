@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/energy/energy_summary.dart';
 import '../core/energy/period.dart';
 import '../core/energy/period_energy.dart';
+import '../l10n/app_localizations.dart';
 import 'energy_chart.dart';
 import 'energy_colors.dart';
 import 'format.dart';
@@ -45,7 +46,7 @@ class PeriodView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          ...periodNotices(reading, energy, now),
+          ...periodNotices(reading, energy, now, Formats.of(context)),
           _Totals(title: title, energy: energy),
           if (energy.production != null) _ChartCard(energy: energy, canSwipe: onChanged != null),
           if (summary != null) ...[_UseCard(summary: summary), _ProductionCard(summary: summary)],
@@ -71,7 +72,7 @@ class _ChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SectionCard(
-    title: 'Andamento',
+    title: AppLocalizations.of(context).trend,
     child: Column(
       children: [
         EnergyChart(energy: energy),
@@ -79,7 +80,7 @@ class _ChartCard extends StatelessWidget {
           const SizedBox(height: 6),
           ExcludeSemantics(
             child: Text(
-              'Scorri di lato per cambiare periodo',
+              AppLocalizations.of(context).swipeHint,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -99,6 +100,8 @@ class _Totals extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final formats = Formats.of(context);
+    final texts = formats.texts;
     final colors = EnergyColors.of(context);
     final summary = energy.summary;
     return SectionCard(
@@ -106,15 +109,15 @@ class _Totals extends StatelessWidget {
       child: TileGrid(
         tiles: [
           StatTile(
-            label: 'Prodotta',
+            label: texts.produced,
             // Every number on the screen must cover the same hours.
-            value: formatKwh(summary?.production ?? energy.production),
+            value: formats.kwh(summary?.production ?? energy.production),
             icon: Icons.wb_sunny_outlined,
             color: colors.sun,
           ),
           StatTile(
-            label: 'Consumata',
-            value: formatKwh(summary?.consumption),
+            label: texts.consumed,
+            value: formats.kwh(summary?.consumption),
             icon: Icons.home_outlined,
             color: colors.home,
           ),
@@ -131,21 +134,20 @@ class _UseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final formats = Formats.of(context);
+    final texts = formats.texts;
     final colors = EnergyColors.of(context);
     return SectionCard(
-      title: 'L\'energia usata in casa',
+      title: texts.useTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Headline(
-            value: formatPercent(summary.selfSufficiencyRatio),
-            text: 'non è stata comprata dalla rete (autosufficienza)',
-          ),
+          _Headline(value: formats.percent(summary.selfSufficiencyRatio), text: texts.useHeadline),
           ShareBar(
             parts: [
-              SharePart(label: 'Dal sole', kwh: summary.usedDirectly, color: colors.sun),
-              SharePart(label: 'Dalla batteria', kwh: summary.batteryUsed, color: colors.battery),
-              SharePart(label: 'Comprata dalla rete', kwh: summary.boughtForHome, color: colors.grid),
+              SharePart(label: texts.fromSun, kwh: summary.usedDirectly, color: colors.sun),
+              SharePart(label: texts.fromBattery, kwh: summary.batteryUsed, color: colors.battery),
+              SharePart(label: texts.fromGrid, kwh: summary.boughtForHome, color: colors.grid),
             ],
           ),
         ],
@@ -161,18 +163,20 @@ class _ProductionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final formats = Formats.of(context);
+    final texts = formats.texts;
     final colors = EnergyColors.of(context);
     return SectionCard(
-      title: 'L\'energia dei pannelli',
+      title: texts.productionTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Headline(value: formatPercent(summary.selfConsumptionRatio), text: 'è rimasta in casa (autoconsumo)'),
+          _Headline(value: formats.percent(summary.selfConsumptionRatio), text: texts.productionHeadline),
           ShareBar(
             parts: [
-              SharePart(label: 'Usata subito', kwh: summary.usedDirectly, color: colors.sun),
-              SharePart(label: 'Messa in batteria', kwh: summary.storedFromSun, color: colors.battery),
-              SharePart(label: 'Venduta alla rete', kwh: summary.soldFromSun, color: colors.grid),
+              SharePart(label: texts.usedAtOnce, kwh: summary.usedDirectly, color: colors.sun),
+              SharePart(label: texts.stored, kwh: summary.storedFromSun, color: colors.battery),
+              SharePart(label: texts.sold, kwh: summary.soldFromSun, color: colors.grid),
             ],
           ),
         ],
@@ -209,27 +213,33 @@ class _NumbersTable extends StatelessWidget {
   final PeriodEnergy energy;
 
   @override
-  Widget build(BuildContext context) => ExpansionTile(
-    title: const Text('Vedi i numeri'),
-    tilePadding: EdgeInsets.zero,
-    shape: const Border(),
-    children: [
-      Table(
-        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-        children: [
-          const TableRow(children: [_Cell(''), _Cell('Prodotta', isNumber: true), _Cell('Consumata', isNumber: true)]),
-          for (final bucket in energy.buckets)
+  Widget build(BuildContext context) {
+    final formats = Formats.of(context);
+    final texts = formats.texts;
+    return ExpansionTile(
+      title: Text(texts.seeNumbers),
+      tilePadding: EdgeInsets.zero,
+      shape: const Border(),
+      children: [
+        Table(
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+          children: [
             TableRow(
-              children: [
-                _Cell(formatBucket(energy.period.kind, bucket.start)),
-                _Cell(formatKwh(bucket.production), isNumber: true, name: 'Prodotta'),
-                _Cell(formatKwh(bucket.slot?.consumption), isNumber: true, name: 'Consumata'),
-              ],
+              children: [const _Cell(''), _Cell(texts.produced, isNumber: true), _Cell(texts.consumed, isNumber: true)],
             ),
-        ],
-      ),
-    ],
-  );
+            for (final bucket in energy.buckets)
+              TableRow(
+                children: [
+                  _Cell(formats.bucket(energy.period.kind, bucket.start)),
+                  _Cell(formats.kwh(bucket.production), isNumber: true, name: texts.produced),
+                  _Cell(formats.kwh(bucket.slot?.consumption), isNumber: true, name: texts.consumed),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _Cell extends StatelessWidget {

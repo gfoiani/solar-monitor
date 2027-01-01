@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account_actions.dart';
 import '../../core/api/api_exception.dart';
+import '../../l10n/app_localizations.dart';
 import '../../shared/storage_guard.dart';
 
 /// Forgets the account of one service and keeps the other.
@@ -12,24 +13,22 @@ class DisconnectButton extends ConsumerWidget {
   final ApiService service;
   final bool isEnabled;
 
-  String get _consequence => switch (service) {
-    ApiService.solarEdge => 'Senza la produzione dei pannelli, l\'app non può calcolare consumi e risparmio.',
-    ApiService.foxEss => 'Senza i dati di batteria e rete, l\'app non può calcolare consumi e risparmio.',
+  String _consequence(AppLocalizations texts) => switch (service) {
+    ApiService.solarEdge => texts.disconnectSolarEdgeBody,
+    ApiService.foxEss => texts.disconnectFoxEssBody,
   };
 
   Future<void> _confirm(BuildContext context, WidgetRef ref) async {
+    final texts = AppLocalizations.of(context);
     final actions = ref.read(accountActionsProvider);
     final isConfirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Scollegare ${service.label}?'),
-        content: Text(
-          '$_consequence Da questo telefono spariscono le credenziali e i dati già letti di ${service.label}; '
-          'i prezzi restano.',
-        ),
+        title: Text(texts.disconnectTitle(service.label)),
+        content: Text(_consequence(texts)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Annulla')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Scollega')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(texts.cancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(texts.disconnect)),
         ],
       ),
     );
@@ -44,7 +43,7 @@ class DisconnectButton extends ConsumerWidget {
     child: TextButton.icon(
       onPressed: isEnabled ? () => _confirm(context, ref) : null,
       icon: const Icon(Icons.link_off),
-      label: Text('Scollega ${service.label}'),
+      label: Text(AppLocalizations.of(context).disconnectService(service.label)),
     ),
   );
 }

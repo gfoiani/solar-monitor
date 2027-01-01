@@ -11,7 +11,7 @@ import 'fox_ess_models.dart';
 
 const _service = ApiService.foxEss;
 const _host = 'www.foxesscloud.com';
-const _invalidKey = AuthApiException(_service, 'chiave API non valida o scaduta.');
+const _invalidKey = AuthApiException(_service, ApiFailure.invalidKey);
 const _authErrors = {41808, 41809};
 const _rateLimitError = 40400;
 const _maxDevices = 100;
@@ -129,7 +129,7 @@ final class FoxEssClient {
     if (error == 0) return json['result'];
     if (_authErrors.contains(error)) throw _invalidKey;
     if (error == _rateLimitError) throw const RateLimitApiException(_service);
-    throw ResponseApiException(_service, 'errore del servizio (codice ${error is int ? error : 'assente'}).');
+    throw ResponseApiException(_service, ApiFailure.errorCode, code: error is int ? error : null);
   }
 
   /// Books the next free turn before waiting, so parallel calls queue up.
@@ -158,7 +158,7 @@ final class FoxEssClient {
 
   static List<Map<String, dynamic>> _objects(Object? value) => value is List
       ? value.whereType<Map<String, dynamic>>().toList()
-      : throw const ResponseApiException(_service, 'risposta non riconosciuta.');
+      : throw const ResponseApiException(_service, ApiFailure.unrecognizedAnswer);
 
   /// Printable ASCII only: for anything else `dart:io` throws an error that quotes the key.
   static bool isValidKey(String apiKey) => RegExp(r'^[\x21-\x7E]+$').hasMatch(apiKey);

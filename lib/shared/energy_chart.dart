@@ -59,17 +59,21 @@ class _EnergyChartState extends State<EnergyChart> {
     setState(() => _touched = bucket.start);
   }
 
-  String get _reading {
+  String _reading(Formats formats) {
+    final texts = formats.texts;
     final bucket = energy.buckets.where((b) => b.start == _touched).firstOrNull;
-    if (bucket == null) return 'Tocca il grafico per leggere i valori';
-    return [
-      '${formatBucket(energy.period.kind, bucket.start)}: prodotta ${formatKwh(bucket.production)}',
-      if (_hasConsumption) 'consumata ${formatKwh(bucket.slot?.consumption)}',
-    ].join(', ');
+    if (bucket == null) return texts.touchChart;
+    final step = formats.bucket(energy.period.kind, bucket.start);
+    final produced = formats.kwh(bucket.production);
+    return _hasConsumption
+        ? texts.chartBoth(step, produced, formats.kwh(bucket.slot?.consumption))
+        : texts.chartProduced(step, produced);
   }
 
   @override
   Widget build(BuildContext context) {
+    final formats = Formats.of(context);
+    final texts = formats.texts;
     final colors = EnergyColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -79,13 +83,13 @@ class _EnergyChartState extends State<EnergyChart> {
             spacing: 16,
             runSpacing: 4,
             children: [
-              _SeriesName(color: colors.sun, name: 'Prodotta'),
-              _SeriesName(color: colors.home, name: 'Consumata'),
+              _SeriesName(color: colors.sun, name: texts.produced),
+              _SeriesName(color: colors.home, name: texts.consumed),
             ],
           ),
           const SizedBox(height: 8),
         ],
-        Text(_reading, style: Theme.of(context).textTheme.bodySmall),
+        Text(_reading(formats), style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 14),
         // The table under the chart carries the same numbers for screen readers.
         ExcludeSemantics(
@@ -107,6 +111,7 @@ class _EnergyChartState extends State<EnergyChart> {
   }
 
   BarChartData _data(BuildContext context, EnergyColors colors, {required double barWidth}) {
+    final formats = Formats.of(context);
     final kind = energy.period.kind;
     final starts = energy.period.buckets;
     final byStart = {for (final bucket in energy.buckets) bucket.start: bucket};
@@ -156,7 +161,7 @@ class _EnergyChartState extends State<EnergyChart> {
             getTitlesWidget: (value, meta) => SideTitleWidget(
               meta: meta,
               child: Text(
-                formatNumber(value, step < 1 ? 1 : 0),
+                formats.number(value, step < 1 ? 1 : 0),
                 softWrap: false,
                 style: labelStyle,
                 textScaler: TextScaler.noScaling,
@@ -173,7 +178,7 @@ class _EnergyChartState extends State<EnergyChart> {
               return _isLabelled(kind, start)
                   ? SideTitleWidget(
                       meta: meta,
-                      child: Text(formatAxis(kind, start), style: labelStyle, textScaler: TextScaler.noScaling),
+                      child: Text(formats.axis(kind, start), style: labelStyle, textScaler: TextScaler.noScaling),
                     )
                   : const SizedBox.shrink();
             },

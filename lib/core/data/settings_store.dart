@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../energy/currency.dart';
 import '../energy/prices.dart';
 import 'app_settings.dart';
 import 'key_value_store.dart';
@@ -35,6 +36,7 @@ final class SettingsStore {
           for (final PriceEntry(:from, :prices) in list.entries)
             {'from': from.toIso8601String().substring(0, 10), 'buy': prices.buy, 'sell': prices.sell},
         ],
+      'currency': settings.currency.code,
       'isDemo': settings.isDemo,
     }),
   );
@@ -58,6 +60,11 @@ final class SettingsStore {
         EnergyPrices(buy: buy.toDouble(), sell: sell.toDouble()),
       ),
       _ => null,
+    },
+    // Up to version 0.1.2 every price was in euros.
+    currency: switch (json['currency']) {
+      final String code => Currency.ofCode(code) ?? Currency.eur,
+      _ => Currency.eur,
     },
     isDemo: json['isDemo'] == true,
   );

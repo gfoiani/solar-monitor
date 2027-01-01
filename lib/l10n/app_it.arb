@@ -1,0 +1,540 @@
+{
+  "@@locale": "it",
+  "retry": "Riprova",
+  "cancel": "Annulla",
+  "save": "Salva",
+  "delete": "Elimina",
+  "settingsUnreadable": "Non riesco a leggere le impostazioni salvate su questo telefono.",
+  "startOver": "Ricomincia da capo",
+  "tabToday": "Oggi",
+  "tabHistory": "Storico",
+  "@tabHistory": {
+    "description": "Named also in sellSteps."
+  },
+  "tabSavings": "Risparmio",
+  "settings": "Impostazioni",
+  "@settings": {
+    "description": "Named also in failureRefusedBefore."
+  },
+  "sampleDataBanner": "Dati di esempio, non del tuo impianto",
+  "connect": "Collega",
+  "savingsNeedPrices": "Per calcolare il risparmio servono due prezzi: quanto paghi l'energia, che trovi in bolletta, e quanto ti pagano quella che vendi.",
+  "setPrices": "Imposta i prezzi",
+  "savedTitle": "Hai risparmiato",
+  "savedByPanels": "Grazie ai pannelli",
+  "savedByBattery": "Grazie alla batteria",
+  "costWithoutPlant": "Senza impianto avresti speso",
+  "earnedInstead": "Invece hai guadagnato",
+  "spentInstead": "Invece hai speso",
+  "savingsNoteOnePrice": "È una stima sulla sola energia: paghi {buy} e ti pagano {sell} al kWh. Non comprende le quote fisse della bolletta né il costo dell'impianto.",
+  "@savingsNoteOnePrice": {
+    "placeholders": {
+      "buy": {
+        "type": "String"
+      },
+      "sell": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsNoteManyPrices": "È una stima sulla sola energia: ogni mese è calcolato con il prezzo che valeva allora. Non comprende le quote fisse della bolletta né il costo dell'impianto.",
+  "deleteAll": "Cancella tutti i dati",
+  "deleteAllTitle": "Cancellare tutto?",
+  "deleteAllConfirm": "Cancella",
+  "deleteAllBody": "Da questo telefono spariscono credenziali, prezzi e dati salvati. I tuoi account SolarEdge e FoxESS non cambiano.",
+  "energyPrices": "Prezzi dell'energia",
+  "priceTitleEdit": "Correggi il prezzo",
+  "priceTitleNew": "Nuovo prezzo",
+  "priceReplaces": "Sostituisce il prezzo già impostato da questo mese.",
+  "priceUncovers": "I mesi che restano scoperti tornano al prezzo precedente.",
+  "priceKeepsPast": "I mesi prima restano calcolati con il loro prezzo.",
+  "priceChangesPast": "Cambia anche il calcolo dei mesi passati che usano questo prezzo. Se invece il prezzo è cambiato da poco, annulla e aggiungine uno nuovo.",
+  "priceInvalid": "Scrivi un prezzo tra 0 e {max}, per esempio {example}",
+  "@priceInvalid": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      },
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "forExample": "Per esempio {example}",
+  "@forExample": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "buyLabel": "Quanto paghi",
+  "buyHelp": "{currency, select, EUR{Il prezzo medio della «Quota consumi» in bolletta. Vale anche se hai le fasce.} other{Il prezzo medio dell'energia in bolletta, senza le quote fisse.}}",
+  "@buyHelp": {
+    "description": "With euros the Italian text names the part of the Italian bill.",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "buyQuestion": "Dove lo trovo in bolletta?",
+  "buySteps": "{currency, select, EUR{Apri l'ultima bolletta della luce e cerca il riquadro «Scontrino dell'energia», di solito a pagina 2.\n\nAlla voce «Quota consumi» leggi il prezzo medio, in €/kWh.\n\nLe imposte sono a parte. Per contare anche l'IVA aggiungi il 10%: 0,20 diventa 0,22.\n\nSe il riquadro non c'è, dividi la spesa per i consumi, senza le quote fisse, per i kWh della bolletta.} other{Apri l'ultima bolletta della luce e cerca quanto hai speso per l'energia consumata, imposte comprese.\n\nLascia fuori gli importi fissi, che l'impianto non fa risparmiare.\n\nDividi quella spesa per i kWh della bolletta.}}",
+  "@buySteps": {
+    "description": "Steps, with an empty line between one and the next. With euros the Italian text names the parts of the Italian bill.",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "sellLabel": "Quanto ti pagano",
+  "sellHelp": "Per l'energia che mandi alla rete. Scrivi 0 se non ti pagano nulla.",
+  "sellQuestion": "Come lo calcolo?",
+  "sellSteps": "{currency, select, EUR{Di solito paga il GSE, non il fornitore della bolletta. Trovi i pagamenti nell'Area Clienti di gse.it e sull'estratto conto.\n\nSomma quelli di un anno intero.\n\nDividi per i kWh venduti in quell'anno: li vedi qui in Storico, Anno, alla voce «Venduta alla rete».\n\nPer esempio, 150 € per 1.500 kWh fanno 0,10.} other{Cerca i pagamenti per l'energia mandata alla rete: di solito arrivano dal fornitore o dal gestore della rete.\n\nSomma quelli di un anno intero.\n\nDividi per i kWh venduti in quell'anno: li vedi qui in Storico, Anno, alla voce «Venduta alla rete».\n\nPer esempio, 150 diviso 1.500 kWh fa 0,10.}}",
+  "@sellSteps": {
+    "description": "Steps, with an empty line between one and the next. With euros the Italian text names the GSE, which pays for sold energy in Italy.",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "validFrom": "Vale dall'inizio di",
+  "@validFrom": {
+    "description": "Followed by a month on the next line."
+  },
+  "previousMonth": "Mese precedente",
+  "nextMonth": "Mese successivo",
+  "noPrices": "Nessun prezzo impostato: il risparmio non può essere calcolato.",
+  "pricesIntro": "Quando il prezzo cambia, aggiungine uno nuovo: i mesi passati restano calcolati con il loro. L'ultimo vale finché non ne aggiungi un altro.",
+  "addPrice": "Aggiungi un nuovo prezzo",
+  "pricesForAll": "Per tutti i dati",
+  "pricesFrom": "Da {month}",
+  "@pricesFrom": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "pricesUntil": "Fino a {month}",
+  "@pricesUntil": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "pricesOnly": "Solo {month}",
+  "@pricesOnly": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "pricesBetween": "Da {first} a {last}",
+  "@pricesBetween": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "priceSummary": "Paghi {buy}, ti pagano {sell} al kWh",
+  "@priceSummary": {
+    "placeholders": {
+      "buy": {
+        "type": "String"
+      },
+      "sell": {
+        "type": "String"
+      }
+    }
+  },
+  "deletePriceTitle": "Eliminare questo prezzo?",
+  "deleteOnlyPrice": "Il risparmio non sarà più calcolato finché non ne imposti un altro.",
+  "deleteFirstPrice": "I suoi mesi useranno il prezzo successivo.",
+  "deleteOtherPrice": "I suoi mesi useranno il prezzo precedente.",
+  "connections": "Collegamenti",
+  "@connections": {
+    "description": "Named also in failureRefusedBefore."
+  },
+  "connected": "Collegato",
+  "notConnected": "Non collegato",
+  "pricesToSet": "Da impostare",
+  "pricesNow": "Ora paghi {buy}, ti pagano {sell} al kWh",
+  "@pricesNow": {
+    "placeholders": {
+      "buy": {
+        "type": "String"
+      },
+      "sell": {
+        "type": "String"
+      }
+    }
+  },
+  "language": "Lingua",
+  "phoneLanguage": "Lingua del telefono",
+  "currency": "Valuta",
+  "currencyNote": "Cambia solo il simbolo: i prezzi già inseriti non vengono convertiti, quindi controllali.",
+  "currencyName": "{code, select, EUR{Euro} CHF{Franco svizzero} GBP{Sterlina britannica} USD{Dollaro statunitense} CAD{Dollaro canadese} AUD{Dollaro australiano} NZD{Dollaro neozelandese} BRL{Real brasiliano} MXN{Peso messicano} ZAR{Rand sudafricano} PLN{Złoty polacco} CZK{Corona ceca} SEK{Corona svedese} NOK{Corona norvegese} DKK{Corona danese} HUF{Fiorino ungherese} RON{Leu romeno} other{{code}}}",
+  "@currencyName": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnect": "Scollega",
+  "disconnectService": "Scollega {service}",
+  "@disconnectService": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnectTitle": "Scollegare {service}?",
+  "@disconnectTitle": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnectSolarEdgeBody": "Senza la produzione dei pannelli, l'app non può calcolare consumi e risparmio. Da questo telefono spariscono le credenziali e i dati già letti di SolarEdge; i prezzi restano.",
+  "disconnectFoxEssBody": "Senza i dati di batteria e rete, l'app non può calcolare consumi e risparmio. Da questo telefono spariscono le credenziali e i dati già letti di FoxESS; i prezzi restano.",
+  "setupTitle": "Collega l'impianto",
+  "setupPrivacy": "Le credenziali restano cifrate su questo telefono e vengono inviate solo a SolarEdge e a FoxESS.",
+  "panelsSection": "Pannelli: SolarEdge",
+  "batterySection": "Batteria: FoxESS",
+  "emailLabel": "Email SolarEdge",
+  "emailExample": "nome@esempio.it",
+  "emailHelp": "Quella con cui entri nell'app mySolarEdge",
+  "passwordLabel": "Password SolarEdge",
+  "passwordHelp": "La stessa dell'app mySolarEdge",
+  "secretKept": "Già salvata: lascia vuoto per non cambiarla.",
+  "siteIdLabel": "Site ID SolarEdge",
+  "siteIdHelp": "Il numero nell'indirizzo di monitoring.solaredge.com dopo l'accesso",
+  "siteIdInvalid": "È un numero, senza lettere",
+  "loginQuestion": "Dove trovo questi dati?",
+  "solarEdgeSteps": "Email e password sono quelle con cui entri nell'app mySolarEdge.\n\nPer il Site ID apri monitoring.solaredge.com nel browser, meglio da un computer, ed entra con la stessa email e password.\n\nGuarda l'indirizzo in alto: il Site ID è il numero dopo «site». Per esempio, in /site/1234567/ è 1234567.\n\nSe non lo trovi, chiedilo a chi ha installato l'impianto.",
+  "@solarEdgeSteps": {
+    "description": "Steps, with an empty line between one and the next."
+  },
+  "keyLabel": "Chiave API FoxESS",
+  "keyHelp": "Si crea sul sito di FoxESS. Puoi aggiungerla anche dopo.",
+  "keyInvalid": "Contiene caratteri non validi: copiala di nuovo",
+  "keyQuestion": "Dove trovo la chiave?",
+  "foxEssSteps": "Nel browser di questo telefono apri\ndeveloper-eu.foxesscloud.com/apiKeys\n\nEntra con lo stesso account dell'app FoxCloud.\n\nPremi «Generate API Key», copia subito la chiave e incollala qui: dopo potresti non rivederla per intero.\n\nSe ne hai già una, usa quella: crearne un'altra può disattivarla.\n\nTrattala come una password: non mandarla a nessuno.",
+  "@foxEssSteps": {
+    "description": "Steps, with an empty line between one and the next. The address stays on a line of its own."
+  },
+  "requiredField": "Campo obbligatorio",
+  "fillOneService": "Compila almeno uno dei due servizi.",
+  "chooseInverter": "A quale inverter è collegata la batteria?",
+  "checking": "Controllo in corso…",
+  "checkAndSave": "Verifica e salva",
+  "seeSampleData": "Guarda con dati di esempio",
+  "showPassword": "Mostra password",
+  "hidePassword": "Nascondi password",
+  "showKey": "Mostra chiave",
+  "hideKey": "Nascondi chiave",
+  "liveTitle": "In questo momento",
+  "liveLoading": "Leggo i dati dell'impianto…",
+  "panels": "Pannelli",
+  "home": "Casa",
+  "@home": {
+    "description": "The house, as a user of energy."
+  },
+  "battery": "Batteria",
+  "grid": "Rete",
+  "capacityUnavailable": "Capacità della batteria non disponibile.",
+  "liveRough": "Valori indicativi: i due servizi si aggiornano in momenti diversi.",
+  "liveRoughReadAt": "Letto alle {time}. Valori indicativi: i due servizi si aggiornano in momenti diversi.",
+  "@liveRoughReadAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "liveStale": "{service}: dati fermi al {when}.",
+  "@liveStale": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "panelsProducing": "Pannelli in produzione",
+  "panelsIdle": "Pannelli fermi",
+  "supplyOwn": "Autoconsumo",
+  "supplyMixed": "Autoconsumo e rete",
+  "supplyGrid": "Prelievo dalla rete",
+  "sunNotEnough": "Il sole non basta: una parte arriva dalla rete.",
+  "batteryNotEnough": "La batteria non basta: una parte arriva dalla rete.",
+  "homeOnGrid": "La casa sta usando energia dalla rete.",
+  "sunToSpare": "C'è più sole di quanto serve: il resto va alla rete.",
+  "sunChargesBattery": "Il sole copre la casa e carica la batteria.",
+  "sunAndBattery": "Il sole e la batteria coprono la casa.",
+  "homeOnBattery": "La batteria sta alimentando la casa.",
+  "homeOnSun": "Il sole copre tutti i consumi.",
+  "batteryCharging": "si carica",
+  "@batteryCharging": {
+    "description": "Said of the battery."
+  },
+  "batteryDischarging": "si scarica",
+  "@batteryDischarging": {
+    "description": "Said of the battery."
+  },
+  "batteryIdle": "ferma",
+  "@batteryIdle": {
+    "description": "Said of the battery."
+  },
+  "batteryHolds": "circa {amount} di {capacity} kWh",
+  "@batteryHolds": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "capacity": {
+        "type": "String"
+      }
+    }
+  },
+  "batteryCapacity": "capacità {capacity} kWh",
+  "@batteryCapacity": {
+    "placeholders": {
+      "capacity": {
+        "type": "String"
+      }
+    }
+  },
+  "gridBuying": "stai comprando",
+  "gridSelling": "stai vendendo",
+  "gridIdle": "nessuno scambio",
+  "todaySoFar": "Oggi finora",
+  "touchChart": "Tocca il grafico per leggere i valori",
+  "produced": "Prodotta",
+  "@produced": {
+    "description": "Said of energy."
+  },
+  "consumed": "Consumata",
+  "@consumed": {
+    "description": "Said of energy."
+  },
+  "chartProduced": "{step}: prodotta {produced}",
+  "@chartProduced": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "produced": {
+        "type": "String"
+      }
+    }
+  },
+  "chartBoth": "{step}: prodotta {produced}, consumata {consumed}",
+  "@chartBoth": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "produced": {
+        "type": "String"
+      },
+      "consumed": {
+        "type": "String"
+      }
+    }
+  },
+  "loadFailed": "Qualcosa è andato storto nel leggere i dati.",
+  "day": "Giorno",
+  "@day": {
+    "description": "Length of a period, on a narrow button."
+  },
+  "week": "Settimana",
+  "month": "Mese",
+  "year": "Anno",
+  "@year": {
+    "description": "Named also in sellSteps."
+  },
+  "previous": "Precedente",
+  "next": "Successivo",
+  "pickDate": "Scegli una data",
+  "trend": "Andamento",
+  "swipeHint": "Scorri di lato per cambiare periodo",
+  "seeNumbers": "Vedi i numeri",
+  "useTitle": "L'energia usata in casa",
+  "useHeadline": "non è stata comprata dalla rete (autosufficienza)",
+  "@useHeadline": {
+    "description": "Follows a percentage, like 75%."
+  },
+  "fromSun": "Dal sole",
+  "fromBattery": "Dalla batteria",
+  "fromGrid": "Comprata dalla rete",
+  "productionTitle": "L'energia dei pannelli",
+  "productionHeadline": "è rimasta in casa (autoconsumo)",
+  "@productionHeadline": {
+    "description": "Follows a percentage, like 75%."
+  },
+  "usedAtOnce": "Usata subito",
+  "stored": "Messa in batteria",
+  "sold": "Venduta alla rete",
+  "@sold": {
+    "description": "Said of energy. Named also in sellSteps."
+  },
+  "solarUnavailable": "Per ora la produzione non è disponibile.",
+  "foxUnavailable": "Per ora consumi, rete e batteria non sono disponibili.",
+  "solarNotConnected": "SolarEdge non è collegato: la produzione non è disponibile.",
+  "foxNotConnected": "FoxESS non è collegato: consumi, rete e batteria non sono disponibili.",
+  "savedData": "Vedi i dati salvati il {when}.",
+  "@savedData": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "partialData": "Vedi solo una parte dei dati.",
+  "gapsInChart": "{step, select, hour{{count, plural, =1{Nel grafico manca un'ora} other{Nel grafico mancano {count} ore}}} day{{count, plural, =1{Nel grafico manca un giorno} other{Nel grafico mancano {count} giorni}}} other{{count, plural, =1{Nel grafico manca un mese} other{Nel grafico mancano {count} mesi}}}}, ma i totali sono completi.",
+  "@gapsInChart": {
+    "description": "step is hour, day or month.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gapsInTotals": "{step, select, hour{{count, plural, =1{Manca un'ora} other{Mancano {count} ore}}} day{{count, plural, =1{Manca un giorno} other{Mancano {count} giorni}}} other{{count, plural, =1{Manca un mese} other{Mancano {count} mesi}}}}: i totali sono parziali.",
+  "@gapsInTotals": {
+    "description": "step is hour, day or month.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chartLoses": "Nel grafico mancano almeno {amount}: FoxESS non ha registrato tutte le ore. I totali sono completi.",
+  "@chartLoses": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "totalsFromHours": "Totali ricavati dalle singole ore: possono essere un po' più bassi del reale.",
+  "systemsDisagree": "I due sistemi non concordano per {amount}: un sensore potrebbe essere assente o montato male.",
+  "@systemsDisagree": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "knownUntilHour": "Dati arrivati fino alle {time}.",
+  "@knownUntilHour": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "knownUntilDay": "I totali arrivano fino al {day}.",
+  "@knownUntilDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "knownUntilMonth": "I totali arrivano fino a {month}.",
+  "@knownUntilMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "unknown": "n.d.",
+  "@unknown": {
+    "description": "In place of a number nobody sent."
+  },
+  "hour": "ore {hour}",
+  "@hour": {
+    "description": "An hour of the day, as a row of a table.",
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      }
+    }
+  },
+  "dayTime": "{day} alle {time}",
+  "@dayTime": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceSays": "{service}: {text}",
+  "@serviceSays": {
+    "description": "text is one of the failure messages.",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "failureWrongLogin": "email o password non corrette.",
+  "failureRefusedBefore": "accesso già rifiutato. Controlla email e password in Impostazioni, Collegamenti, e salva per riprovare.",
+  "failureNoAccess": "l'account non può leggere questo impianto.",
+  "failureInvalidKey": "chiave API non valida o scaduta.",
+  "failureLoginRefused": "accesso rifiutato dal servizio, riprova più tardi.",
+  "failureLoginPage": "la pagina di accesso è cambiata o richiede una verifica aggiuntiva: serve aggiornare l'app.",
+  "failureTooMany": "troppe richieste, riprova più tardi.",
+  "failureUnreachable": "servizio non raggiungibile.",
+  "failureInvalidRequest": "richiesta non valida.",
+  "failureUnrecognized": "risposta non riconosciuta.",
+  "failureHttp": "errore del servizio (HTTP {code}).",
+  "@failureHttp": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "failureCode": "errore del servizio (codice {code}).",
+  "@failureCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "failureNoData": "non ha mandato nessun dato.",
+  "failureNoInverter": "in questo account non c'è nessun inverter.",
+  "storageFailure": "Il telefono non riesce a usare la sua memoria protetta. Riavvialo e riprova.",
+  "storageBeyondRepair": "Il telefono non riesce a usare la sua memoria protetta. Apri le impostazioni di Android, poi App, Solar Monitor, Memoria, e cancella i dati."
+}

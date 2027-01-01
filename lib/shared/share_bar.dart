@@ -59,6 +59,7 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final formats = Formats.of(context);
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return MergeSemantics(
       child: Padding(
@@ -78,12 +79,12 @@ class _Legend extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(
-                        child: Text(formatKwh(part.kwh), style: const TextStyle(fontWeight: FontWeight.w600)),
+                        child: Text(formats.kwh(part.kwh), style: const TextStyle(fontWeight: FontWeight.w600)),
                       ),
                       ConstrainedBox(
                         constraints: const BoxConstraints(minWidth: 48),
                         child: Text(
-                          formatPercent(ratio),
+                          formats.percent(ratio),
                           textAlign: TextAlign.end,
                           style: TextStyle(color: muted),
                         ),

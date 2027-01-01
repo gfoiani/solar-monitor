@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/energy/period.dart';
 import '../../core/energy/prices.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../shared/format.dart';
 import '../../shared/message_view.dart';
@@ -11,7 +12,7 @@ import 'price_dialog.dart';
 
 /// Asks for the price that covers every reading, until another one is added.
 Future<void> addFirstPrice(BuildContext context, WidgetRef ref) async {
-  final entry = await showPriceDialog(context, now: ref.read(clockProvider)());
+  final entry = await showPriceDialog(context, now: ref.read(clockProvider)(), currency: ref.read(currencyProvider));
   if (entry == null || !context.mounted) return;
   await _save(context, ref, PriceList.single(entry.prices));
 }
@@ -25,31 +26,31 @@ class PricesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final formats = Formats.of(context);
+    final texts = formats.texts;
+    final currency = ref.watch(currencyProvider);
     final prices = ref.watch(settingsProvider.select((s) => s.value?.prices));
     return Scaffold(
-      appBar: AppBar(title: const Text('Prezzi dell\'energia')),
+      appBar: AppBar(title: Text(texts.energyPrices)),
       body: prices == null
           ? MessageView(
-              icon: Icons.euro,
-              message: 'Nessun prezzo impostato: il risparmio non può essere calcolato.',
-              actionLabel: 'Imposta i prezzi',
+              icon: Icons.payments_outlined,
+              message: texts.noPrices,
+              actionLabel: texts.setPrices,
               onAction: () => addFirstPrice(context, ref),
             )
           : ListView(
               // An explicit padding replaces the one that clears the navigation bar.
               padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
               children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: Text(
-                    'Quando il prezzo cambia, aggiungine uno nuovo: i mesi passati restano calcolati '
-                    'con il loro. L\'ultimo vale finché non ne aggiungi un altro.',
-                  ),
-                ),
+                Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: Text(texts.pricesIntro)),
                 for (final entry in prices.entries.reversed)
                   _PriceTile(
-                    entry: entry,
-                    validity: _validity(prices, entry),
+                    validity: _validity(prices, entry, formats),
+                    summary: texts.priceSummary(
+                      formats.priceIn(currency, entry.prices.buy),
+                      formats.priceIn(currency, entry.prices.sell),
+                    ),
                     onEdit: () => _edit(context, ref, prices, entry),
                     onDelete: () => _delete(context, ref, prices, entry),
                   ),
@@ -58,7 +59,7 @@ class PricesScreen extends ConsumerWidget {
                   child: FilledButton.icon(
                     onPressed: () => _add(context, ref, prices),
                     icon: const Icon(Icons.add),
-                    label: const Text('Aggiungi un nuovo prezzo'),
+                    label: Text(texts.addPrice),
                   ),
                 ),
               ],
@@ -66,18 +67,24 @@ class PricesScreen extends ConsumerWidget {
     );
   }
 
-  static String _validity(PriceList prices, PriceEntry entry) {
+  static String _validity(PriceList prices, PriceEntry entry, Formats formats) {
+    final texts = formats.texts;
     final isFirst = entry == prices.entries.first;
-    final from = formatPeriod(Period.month(entry.from));
+    final from = formats.period(Period.month(entry.from));
     final end = prices.endOf(entry);
-    if (end == null) return isFirst ? 'Per tutti i dati' : 'Da $from';
+    if (end == null) return isFirst ? texts.pricesForAll : texts.pricesFrom(from);
     final last = Period.month(end).previous;
-    if (isFirst) return 'Fino a ${formatPeriod(last)}';
-    return last.start == entry.from ? 'Solo $from' : 'Da $from a ${formatPeriod(last)}';
+    if (isFirst) return texts.pricesUntil(formats.period(last));
+    return last.start == entry.from ? texts.pricesOnly(from) : texts.pricesBetween(from, formats.period(last));
   }
 
   static Future<void> _add(BuildContext context, WidgetRef ref, PriceList prices) async {
-    final added = await showPriceDialog(context, now: ref.read(clockProvider)(), others: prices.entries);
+    final added = await showPriceDialog(
+      context,
+      now: ref.read(clockProvider)(),
+      currency: ref.read(currencyProvider),
+      others: prices.entries,
+    );
     if (added == null || !context.mounted) return;
     await _save(context, ref, prices.withEntry(added));
   }
@@ -87,25 +94,32 @@ class PricesScreen extends ConsumerWidget {
       for (final e in prices.entries)
         if (e != entry) e,
     ];
-    final changed = await showPriceDialog(context, now: ref.read(clockProvider)(), initial: entry, others: others);
+    final changed = await showPriceDialog(
+      context,
+      now: ref.read(clockProvider)(),
+      currency: ref.read(currencyProvider),
+      initial: entry,
+      others: others,
+    );
     if (changed == null || !context.mounted) return;
     await _save(context, ref, PriceList.of([...others, changed]));
   }
 
   static Future<void> _delete(BuildContext context, WidgetRef ref, PriceList prices, PriceEntry entry) async {
+    final texts = AppLocalizations.of(context);
     final heir = switch (prices.entries.length) {
-      1 => 'Il risparmio non sarà più calcolato finché non ne imposti un altro.',
-      _ when entry == prices.entries.first => 'I suoi mesi useranno il prezzo successivo.',
-      _ => 'I suoi mesi useranno il prezzo precedente.',
+      1 => texts.deleteOnlyPrice,
+      _ when entry == prices.entries.first => texts.deleteFirstPrice,
+      _ => texts.deleteOtherPrice,
     };
     final isConfirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Eliminare questo prezzo?'),
+        title: Text(texts.deletePriceTitle),
         content: Text(heir),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Annulla')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Elimina')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(texts.cancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(texts.delete)),
         ],
       ),
     );
@@ -115,18 +129,22 @@ class PricesScreen extends ConsumerWidget {
 }
 
 class _PriceTile extends StatelessWidget {
-  const _PriceTile({required this.entry, required this.validity, required this.onEdit, required this.onDelete});
+  const _PriceTile({required this.validity, required this.summary, required this.onEdit, required this.onDelete});
 
-  final PriceEntry entry;
   final String validity;
+  final String summary;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) => ListTile(
     title: Text(validity),
-    subtitle: Text('Paghi ${formatPrice(entry.prices.buy)} €, ti pagano ${formatPrice(entry.prices.sell)} € al kWh'),
+    subtitle: Text(summary),
     onTap: onEdit,
-    trailing: IconButton(tooltip: 'Elimina', icon: const Icon(Icons.delete_outline), onPressed: onDelete),
+    trailing: IconButton(
+      tooltip: AppLocalizations.of(context).delete,
+      icon: const Icon(Icons.delete_outline),
+      onPressed: onDelete,
+    ),
   );
 }

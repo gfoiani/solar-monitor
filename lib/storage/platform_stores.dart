@@ -31,6 +31,9 @@ final class SecureKeyValueStore implements KeyValueStore {
   }
 }
 
+/// What the two plain stores below share: one place, told apart by the start of the keys.
+const _preferencePrefix = 'preference/';
+
 /// Plain storage for saved readings. Never for credentials.
 final class CacheKeyValueStore implements ReadingStore {
   final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
@@ -42,15 +45,31 @@ final class CacheKeyValueStore implements ReadingStore {
   Future<void> write(String key, String value) => _guard(() => _preferences.setString(key, value));
 
   @override
-  Future<void> clear() => _guard(_preferences.clear);
+  Future<void> clear() => _removeWhere(_preferences, (key) => !key.startsWith(_preferencePrefix));
 
   @override
-  Future<void> removeAll({required String prefix}) => _guard(() async {
-    final keys = (await _preferences.getKeys()).where((key) => key.startsWith(prefix)).toSet();
-    // An empty list would mean every key.
-    if (keys.isNotEmpty) await _preferences.clear(allowList: keys);
-  });
+  Future<void> removeAll({required String prefix}) => _removeWhere(_preferences, (key) => key.startsWith(prefix));
 }
+
+/// Plain storage for choices that are no secret and outlive the readings, like the language.
+final class PreferenceKeyValueStore implements KeyValueStore {
+  final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
+
+  @override
+  Future<String?> read(String key) => _guard(() => _preferences.getString('$_preferencePrefix$key'));
+
+  @override
+  Future<void> write(String key, String value) => _guard(() => _preferences.setString('$_preferencePrefix$key', value));
+
+  @override
+  Future<void> clear() => _removeWhere(_preferences, (key) => key.startsWith(_preferencePrefix));
+}
+
+Future<void> _removeWhere(SharedPreferencesAsync preferences, bool Function(String key) test) => _guard(() async {
+  final keys = (await preferences.getKeys()).where(test).toSet();
+  // An empty list would mean every key.
+  if (keys.isNotEmpty) await preferences.clear(allowList: keys);
+});
 
 Future<T> _guard<T>(Future<T> Function() action, {StorageException orElse = const StorageException()}) async {
   try {

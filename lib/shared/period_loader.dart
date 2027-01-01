@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/data/plant_repository.dart';
 import '../core/energy/period.dart';
 import '../core/energy/period_energy.dart';
+import '../l10n/app_localizations.dart';
 import '../providers.dart';
 import 'message_view.dart';
 
@@ -26,8 +27,8 @@ class PeriodLoader extends ConsumerWidget {
       ),
       AsyncError() => MessageView(
         icon: Icons.error_outline,
-        message: 'Qualcosa è andato storto nel leggere i dati.',
-        actionLabel: 'Riprova',
+        message: AppLocalizations.of(context).loadFailed,
+        actionLabel: AppLocalizations.of(context).retry,
         onAction: () => ref.invalidate(periodProvider(period)),
       ),
       _ => const Padding(

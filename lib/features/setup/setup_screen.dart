@@ -8,29 +8,14 @@ import '../../core/api/fox_ess/fox_ess_models.dart';
 import '../../core/api/solar_edge/solar_edge_client.dart';
 import '../../core/data/app_settings.dart';
 import '../../core/data/key_value_store.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../../shared/failure_texts.dart';
 import '../../shared/section_card.dart';
 import '../../shared/storage_guard.dart';
 import '../../shared/where_to_find.dart';
+import '../settings/language_screen.dart';
 import 'disconnect_button.dart';
-
-const _keepsSaved = 'Già salvata: lascia vuoto per non cambiarla.';
-
-const _solarEdgeSteps = [
-  'Email e password sono quelle con cui entri nell\'app mySolarEdge.',
-  'Per il Site ID apri monitoring.solaredge.com nel browser, meglio da un computer, ed entra con la '
-      'stessa email e password.',
-  'Guarda l\'indirizzo in alto: il Site ID è il numero dopo «site». Per esempio, in /site/1234567/ è 1234567.',
-  'Se non lo trovi, chiedilo a chi ha installato l\'impianto.',
-];
-
-const _foxEssSteps = [
-  'Nel browser di questo telefono apri\ndeveloper-eu.foxesscloud.com/apiKeys',
-  'Entra con lo stesso account dell\'app FoxCloud.',
-  'Premi «Generate API Key», copia subito la chiave e incollala qui: dopo potresti non rivederla per intero.',
-  'Se ne hai già una, usa quella: crearne un\'altra può disattivarla.',
-  'Trattala come una password: non mandarla a nessuno.',
-];
 
 /// Collects the credentials and saves them only after both services accepted them.
 class SetupScreen extends ConsumerStatefulWidget {
@@ -77,11 +62,13 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   /// Without the only service left there is nothing to show: for that, everything is erased.
   bool get _canDisconnect => _current?.solarEdge != null && _current?.foxEss != null;
 
+  AppLocalizations get _texts => AppLocalizations.of(context);
+
   Future<void> _submit() async {
     final isValid = _form.currentState?.validate() ?? false;
     if (!isValid) return setState(() => _problem = null);
     if (!_hasSolarEdge && !_hasFoxEss) {
-      return setState(() => _problem = 'Compila almeno uno dei due servizi.');
+      return setState(() => _problem = _texts.fillOneService);
     }
     setState(() {
       _isBusy = true;
@@ -91,9 +78,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       final settings = await _checkedSettings();
       if (settings != null && mounted) await _save(settings);
     } on StorageException catch (e) {
-      if (mounted) setState(() => _problem = '$e');
+      if (mounted) setState(() => _problem = describeStorageFailure(e, _texts));
     } on ApiException catch (e) {
-      if (mounted) setState(() => _problem = '$e');
+      if (mounted) setState(() => _problem = describeApiFailure(e, _texts));
     } finally {
       if (mounted) setState(() => _isBusy = false);
     }
@@ -101,33 +88,33 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
 
   /// Null when the user did not choose an inverter or left.
   Future<AppSettings?> _checkedSettings() async {
+    final current = _current ?? const AppSettings();
     final checker = ref.read(accountCheckerProvider);
     final solarEdge = _hasSolarEdge
         ? SolarEdgeAccount(email: _email.text.trim(), password: _effectivePassword, siteId: _siteId.text.trim())
         : null;
     if (solarEdge != null) await checker.checkSolarEdge(solarEdge);
-    if (!_hasFoxEss) return AppSettings(solarEdge: solarEdge, prices: _current?.prices);
+    if (!_hasFoxEss) return current.withAccounts(solarEdge: solarEdge, foxEss: null);
 
     final apiKey = _effectiveKey;
     final device = await _chooseDevice(await checker.foxDevices(apiKey));
     if (device == null) return null;
-    return AppSettings(
+    return current.withAccounts(
       solarEdge: solarEdge,
       foxEss: FoxEssAccount(apiKey: apiKey, serial: device.serial),
-      prices: _current?.prices,
     );
   }
 
   Future<FoxDevice?> _chooseDevice(List<FoxDevice> devices) async {
     if (devices.isEmpty) {
-      throw const ResponseApiException(ApiService.foxEss, 'in questo account non c\'è nessun inverter.');
+      throw const ResponseApiException(ApiService.foxEss, ApiFailure.noInverter);
     }
     if (!mounted) return null;
     if (devices.length == 1) return devices.first;
     return showDialog<FoxDevice>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('A quale inverter è collegata la batteria?'),
+        title: Text(_texts.chooseInverter),
         children: [
           for (final device in devices)
             SimpleDialogOption(
@@ -144,13 +131,26 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  String? _required(String? text) => _hasSolarEdge && (text ?? '').trim().isEmpty ? 'Campo obbligatorio' : null;
+  String? _required(String? text) => _hasSolarEdge && (text ?? '').trim().isEmpty ? _texts.requiredField : null;
 
   @override
   Widget build(BuildContext context) {
+    final texts = _texts;
     final problem = _problem;
     return Scaffold(
-      appBar: AppBar(title: const Text('Collega l\'impianto')),
+      appBar: AppBar(
+        title: Text(texts.setupTitle),
+        actions: [
+          // The settings cannot be reached from here before the first setup.
+          if (_current == null)
+            IconButton(
+              tooltip: texts.language,
+              icon: const Icon(Icons.language),
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LanguageScreen())),
+            ),
+        ],
+      ),
       body: Form(
         key: _form,
         child: SingleChildScrollView(
@@ -159,12 +159,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
-              const Text(
-                'Le credenziali restano cifrate su questo telefono e vengono inviate '
-                'solo a SolarEdge e a FoxESS.',
-              ),
+              Text(texts.setupPrivacy),
               SectionCard(
-                title: 'Pannelli: SolarEdge',
+                title: texts.panelsSection,
                 child: Column(
                   spacing: 14,
                   children: [
@@ -174,59 +171,57 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                       keyboardType: TextInputType.emailAddress,
                       autocorrect: false,
                       enableIMEPersonalizedLearning: false,
-                      decoration: const InputDecoration(
-                        labelText: 'Email SolarEdge',
-                        hintText: 'nome@esempio.it',
-                        helperText: 'Quella con cui entri nell\'app mySolarEdge',
+                      decoration: InputDecoration(
+                        labelText: texts.emailLabel,
+                        hintText: texts.emailExample,
+                        helperText: texts.emailHelp,
                       ),
                       validator: _required,
                     ),
                     _SecretField(
                       controller: _password,
                       isEnabled: !_isBusy,
-                      label: 'Password SolarEdge',
-                      secretName: 'password',
-                      help: _current?.solarEdge == null ? 'La stessa dell\'app mySolarEdge' : _keepsSaved,
+                      label: texts.passwordLabel,
+                      showLabel: texts.showPassword,
+                      hideLabel: texts.hidePassword,
+                      help: _current?.solarEdge == null ? texts.passwordHelp : texts.secretKept,
                       validator: (_) => _required(_effectivePassword),
                     ),
                     TextFormField(
                       controller: _siteId,
                       enabled: !_isBusy,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Site ID SolarEdge',
-                        hintText: 'Per esempio 1234567',
-                        helperText: 'Il numero nell\'indirizzo di monitoring.solaredge.com dopo l\'accesso',
+                      decoration: InputDecoration(
+                        labelText: texts.siteIdLabel,
+                        hintText: texts.forExample('1234567'),
+                        helperText: texts.siteIdHelp,
                       ),
                       validator: (text) =>
                           _required(text) ??
                           (_hasSolarEdge && !SolarEdgeClient.isValidSiteId((text ?? '').trim())
-                              ? 'È un numero, senza lettere'
+                              ? texts.siteIdInvalid
                               : null),
                     ),
-                    const WhereToFind(question: 'Dove trovo questi dati?', steps: _solarEdgeSteps),
+                    WhereToFind(question: texts.loginQuestion, steps: texts.solarEdgeSteps),
                     if (_canDisconnect) DisconnectButton(service: ApiService.solarEdge, isEnabled: !_isBusy),
                   ],
                 ),
               ),
               SectionCard(
-                title: 'Batteria: FoxESS',
+                title: texts.batterySection,
                 child: Column(
                   spacing: 14,
                   children: [
                     _SecretField(
                       controller: _apiKey,
                       isEnabled: !_isBusy,
-                      label: 'Chiave API FoxESS',
-                      secretName: 'chiave',
-                      help: _current?.foxEss != null
-                          ? _keepsSaved
-                          : 'Si crea sul sito di FoxESS. Puoi aggiungerla anche dopo.',
-                      validator: (_) => _hasFoxEss && !FoxEssClient.isValidKey(_effectiveKey)
-                          ? 'Contiene caratteri non validi: copiala di nuovo'
-                          : null,
+                      label: texts.keyLabel,
+                      showLabel: texts.showKey,
+                      hideLabel: texts.hideKey,
+                      help: _current?.foxEss != null ? texts.secretKept : texts.keyHelp,
+                      validator: (_) => _hasFoxEss && !FoxEssClient.isValidKey(_effectiveKey) ? texts.keyInvalid : null,
                     ),
-                    const WhereToFind(question: 'Dove trovo la chiave?', steps: _foxEssSteps),
+                    WhereToFind(question: texts.keyQuestion, steps: texts.foxEssSteps),
                     if (_canDisconnect) DisconnectButton(service: ApiService.foxEss, isEnabled: !_isBusy),
                   ],
                 ),
@@ -236,7 +231,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                 onPressed: _isBusy ? null : _submit,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(_isBusy ? 'Controllo in corso…' : 'Verifica e salva'),
+                  child: Text(_isBusy ? texts.checking : texts.checkAndSave),
                 ),
               ),
               if (_current == null)
@@ -244,7 +239,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                   onPressed: _isBusy
                       ? null
                       : () => reportStorageFailure(context, () => _save(const AppSettings(isDemo: true))),
-                  child: const Text('Guarda con dati di esempio'),
+                  child: Text(texts.seeSampleData),
                 ),
             ],
           ),
@@ -259,7 +254,8 @@ class _SecretField extends StatefulWidget {
     required this.controller,
     required this.isEnabled,
     required this.label,
-    required this.secretName,
+    required this.showLabel,
+    required this.hideLabel,
     required this.validator,
     this.help,
   });
@@ -267,7 +263,8 @@ class _SecretField extends StatefulWidget {
   final TextEditingController controller;
   final bool isEnabled;
   final String label;
-  final String secretName;
+  final String showLabel;
+  final String hideLabel;
   final String? help;
   final FormFieldValidator<String> validator;
 
@@ -290,7 +287,7 @@ class _SecretFieldState extends State<_SecretField> {
       labelText: widget.label,
       helperText: widget.help,
       suffixIcon: IconButton(
-        tooltip: '${_isHidden ? 'Mostra' : 'Nascondi'} ${widget.secretName}',
+        tooltip: _isHidden ? widget.showLabel : widget.hideLabel,
         icon: Icon(_isHidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
         onPressed: () => setState(() => _isHidden = !_isHidden),
       ),

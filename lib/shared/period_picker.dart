@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/energy/period.dart';
+import '../l10n/app_localizations.dart';
 import '../providers.dart';
 import 'format.dart';
 
@@ -13,11 +14,11 @@ class PeriodPicker extends ConsumerWidget {
   final List<PeriodKind> kinds;
   final PeriodNotifier notifier;
 
-  static String _name(PeriodKind kind) => switch (kind) {
-    PeriodKind.day => 'Giorno',
-    PeriodKind.week => 'Settimana',
-    PeriodKind.month => 'Mese',
-    PeriodKind.year => 'Anno',
+  static String _name(PeriodKind kind, AppLocalizations texts) => switch (kind) {
+    PeriodKind.day => texts.day,
+    PeriodKind.week => texts.week,
+    PeriodKind.month => texts.month,
+    PeriodKind.year => texts.year,
   };
 
   /// Any day will do: it opens the period that holds it.
@@ -34,6 +35,8 @@ class PeriodPicker extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final formats = Formats.of(context);
+    final texts = formats.texts;
     final now = ref.watch(clockProvider)();
     final earlier = earlierThan(period);
     final later = laterThan(period, now);
@@ -47,7 +50,7 @@ class PeriodPicker extends ConsumerWidget {
             for (final kind in kinds)
               ButtonSegment(
                 value: kind,
-                label: FittedBox(fit: BoxFit.scaleDown, child: Text(_name(kind))),
+                label: FittedBox(fit: BoxFit.scaleDown, child: Text(_name(kind, texts))),
               ),
           ],
           selected: {period.kind},
@@ -56,23 +59,23 @@ class PeriodPicker extends ConsumerWidget {
         Row(
           children: [
             IconButton(
-              tooltip: 'Precedente',
+              tooltip: texts.previous,
               icon: const Icon(Icons.chevron_left, size: 32),
               onPressed: earlier == null ? null : () => notifier.select(earlier),
             ),
             Expanded(
               child: TextButton.icon(
                 onPressed: () => _pickDate(context, now),
-                icon: const Icon(Icons.calendar_month_outlined, semanticLabel: 'Scegli una data'),
+                icon: Icon(Icons.calendar_month_outlined, semanticLabel: texts.pickDate),
                 label: Text(
-                  formatPeriod(period),
+                  formats.period(period),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
             ),
             IconButton(
-              tooltip: 'Successivo',
+              tooltip: texts.next,
               icon: const Icon(Icons.chevron_right, size: 32),
               onPressed: later == null ? null : () => notifier.select(later),
             ),

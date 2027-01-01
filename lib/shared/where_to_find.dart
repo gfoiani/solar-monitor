@@ -5,7 +5,9 @@ class WhereToFind extends StatelessWidget {
   const WhereToFind({super.key, required this.question, required this.steps});
 
   final String question;
-  final List<String> steps;
+
+  /// With an empty line between one step and the next.
+  final String steps;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +25,7 @@ class WhereToFind extends StatelessWidget {
         SelectionArea(
           child: Column(
             spacing: 10,
-            children: [for (final (index, step) in steps.indexed) _Step(number: index + 1, text: step)],
+            children: [for (final (index, step) in steps.split('\n\n').indexed) _Step(number: index + 1, text: step)],
           ),
         ),
       ],

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/energy/live_flow.dart';
+import '../../l10n/app_localizations.dart';
 import '../../shared/energy_colors.dart';
 import 'live_summary.dart';
 
@@ -18,25 +19,22 @@ class LiveBadges extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
     final colors = EnergyColors.of(context);
     final badges = [
       switch (panelsOf(flow)) {
-        PanelsState.producing => _Badge(label: 'Pannelli in produzione', icon: Icons.wb_sunny, colors: [colors.sun]),
-        PanelsState.idle => const _Badge(label: 'Pannelli fermi', icon: Icons.wb_sunny_outlined),
+        PanelsState.producing => _Badge(label: texts.panelsProducing, icon: Icons.wb_sunny, colors: [colors.sun]),
+        PanelsState.idle => _Badge(label: texts.panelsIdle, icon: Icons.wb_sunny_outlined),
         null => null,
       },
       switch (supplyOf(flow)) {
-        SupplyState.own => _Badge(label: 'Autoconsumo', icon: Icons.eco, colors: [colors.battery]),
+        SupplyState.own => _Badge(label: texts.supplyOwn, icon: Icons.eco, colors: [colors.battery]),
         SupplyState.mixed => _Badge(
-          label: 'Autoconsumo e rete',
+          label: texts.supplyMixed,
           icon: Icons.electrical_services,
           colors: [colors.battery, colors.grid],
         ),
-        SupplyState.grid => _Badge(
-          label: 'Prelievo dalla rete',
-          icon: Icons.electrical_services,
-          colors: [colors.grid],
-        ),
+        SupplyState.grid => _Badge(label: texts.supplyGrid, icon: Icons.electrical_services, colors: [colors.grid]),
         null => null,
       },
     ].nonNulls.toList();

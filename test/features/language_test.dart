@@ -22,16 +22,9 @@ PeriodReading _reading(Period period) => PeriodReading(
   ),
 );
 
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
-
 Future<void> _openLanguages(WidgetTester tester) async {
-  await _tap(tester, find.byIcon(Icons.settings_outlined));
-  await _tap(tester, find.byIcon(Icons.language));
+  await scrollAndTap(tester, find.byIcon(Icons.settings_outlined));
+  await scrollAndTap(tester, find.byIcon(Icons.language));
 }
 
 class _UnreadableStore extends InMemoryKeyValueStore {
@@ -43,24 +36,14 @@ void main() {
   final repository = FakePlantRepository(onPeriod: _reading);
 
   testWidgets('speaks the language of the phone', (tester) async {
-    await pumpApp(
-      tester,
-      settings: bothAccounts,
-      repository: repository,
-      phoneLocales: const [Locale('de', 'DE')],
-    );
+    await pumpApp(tester, settings: bothAccounts, repository: repository, phoneLocales: const [Locale('de', 'DE')]);
 
     expect(find.text('Heute'), findsOneWidget);
     expect(find.text('Oggi'), findsNothing);
   });
 
   testWidgets('speaks English on a phone in a language it does not know', (tester) async {
-    await pumpApp(
-      tester,
-      settings: bothAccounts,
-      repository: repository,
-      phoneLocales: const [Locale('nl', 'NL')],
-    );
+    await pumpApp(tester, settings: bothAccounts, repository: repository, phoneLocales: const [Locale('nl', 'NL')]);
 
     expect(find.text('Today'), findsOneWidget);
   });
@@ -73,7 +56,7 @@ void main() {
       expect(find.text(language.nativeName), findsOneWidget);
     }
 
-    await _tap(tester, find.text('English'));
+    await scrollAndTap(tester, find.text('English'));
     expect(find.text('Language'), findsOneWidget);
     expect(find.text('Lingua'), findsNothing);
 
@@ -85,9 +68,9 @@ void main() {
   testWidgets('can go back to the language of the phone', (tester) async {
     await pumpApp(tester, settings: bothAccounts, repository: repository);
     await _openLanguages(tester);
-    await _tap(tester, find.text('English'));
+    await scrollAndTap(tester, find.text('English'));
 
-    await _tap(tester, find.text('Phone language'));
+    await scrollAndTap(tester, find.text('Phone language'));
 
     expect(find.text('Lingua'), findsOneWidget);
   });
@@ -104,10 +87,9 @@ void main() {
 
   testWidgets('can be chosen before connecting anything', (tester) async {
     await pumpApp(tester);
-    await _tap(tester, find.byIcon(Icons.language));
-    await _tap(tester, find.text('English'));
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await scrollAndTap(tester, find.byIcon(Icons.language));
+    await scrollAndTap(tester, find.text('English'));
+    await goBack(tester);
 
     expect(find.text('Connect your system'), findsOneWidget);
   });
@@ -115,11 +97,10 @@ void main() {
   testWidgets('erasing everything keeps the language', (tester) async {
     await pumpApp(tester, settings: bothAccounts, repository: repository);
     await _openLanguages(tester);
-    await _tap(tester, find.text('English'));
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await _tap(tester, find.text('Delete all data'));
-    await _tap(tester, find.text('Delete'));
+    await scrollAndTap(tester, find.text('English'));
+    await goBack(tester);
+    await scrollAndTap(tester, find.text('Delete all data'));
+    await scrollAndTap(tester, find.text('Delete'));
 
     expect(find.text('Connect your system'), findsOneWidget);
   });
@@ -132,7 +113,7 @@ void main() {
       preferenceStore: FailingStore()..failsToWrite = true,
     );
     await _openLanguages(tester);
-    await _tap(tester, find.text('English'));
+    await scrollAndTap(tester, find.text('English'));
 
     expect(find.text('Lingua'), findsOneWidget);
     expect(find.textContaining('Riavvialo e riprova.'), findsOneWidget);
@@ -167,21 +148,20 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$tab');
       }
       for (final page in [Icons.link, Icons.payments_outlined, Icons.language, Icons.currency_exchange]) {
-        await _tap(tester, find.byIcon(Icons.settings_outlined));
-        await _tap(tester, find.byIcon(page));
+        await scrollAndTap(tester, find.byIcon(Icons.settings_outlined));
+        await scrollAndTap(tester, find.byIcon(page));
         expect(tester.takeException(), isNull, reason: '$page');
         if (page == Icons.payments_outlined) {
-          await _tap(tester, find.byIcon(Icons.add));
+          await scrollAndTap(tester, find.byIcon(Icons.add));
           expect(tester.takeException(), isNull, reason: 'price form');
           for (var i = 0; i < 2; i++) {
-            await _tap(tester, find.byIcon(Icons.help_outline).at(i));
+            await scrollAndTap(tester, find.byIcon(Icons.help_outline).at(i));
             expect(tester.takeException(), isNull, reason: 'price steps');
           }
-          await _tap(tester, find.byType(TextButton).last);
+          await scrollAndTap(tester, find.byType(TextButton).last);
         }
         for (var i = 0; i < 2; i++) {
-          await tester.pageBack();
-          await tester.pumpAndSettle();
+          await goBack(tester);
         }
       }
     });
@@ -190,7 +170,7 @@ void main() {
       await pumpApp(tester, phoneLocales: locales, textScale: 2, size: small);
       expect(tester.takeException(), isNull);
       for (var i = 0; i < 2; i++) {
-        await _tap(tester, find.byIcon(Icons.help_outline).at(i));
+        await scrollAndTap(tester, find.byIcon(Icons.help_outline).at(i));
         expect(tester.takeException(), isNull);
       }
     });
