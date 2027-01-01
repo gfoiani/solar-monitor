@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solar_monitor/core/api/api_exception.dart';
@@ -93,4 +94,30 @@ void main() {
       expect(names, hasLength(Currency.values.length));
     });
   }
+
+  test('the steps of a guide are never empty', () {
+    for (final language in AppLanguage.values) {
+      final texts = lookupAppLocalizations(Locale(language.code));
+      for (final guide in [
+        texts.solarEdgeSteps,
+        texts.foxEssSteps,
+        for (final currency in [Currency.eur, Currency.usd]) ...[
+          texts.buySteps(currency.code),
+          texts.sellSteps(currency.code),
+        ],
+      ]) {
+        final steps = guide.split('\n\n');
+        expect(steps.length, greaterThan(2), reason: '${language.code}: $guide');
+        expect(steps.every((step) => step.trim().isNotEmpty), isTrue, reason: '${language.code}: $guide');
+      }
+    }
+  });
+
+  test('French punctuation never starts a line on its own', () {
+    final breakable = RegExp('« | [?!:;»]');
+    expect([
+      for (final MapEntry(:key, :value) in _messages('fr').entries)
+        if (breakable.hasMatch(value)) key,
+    ], isEmpty);
+  });
 }

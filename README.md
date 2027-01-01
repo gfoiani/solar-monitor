@@ -3,8 +3,8 @@
 **Pannelli SolarEdge e batteria FoxESS in un'unica app Android.** Mostra quanta energia produci, quanta ne
 consumi davvero e quanto stai risparmiando, senza passare da un'app all'altra.
 
-*Android app that joins SolarEdge production with FoxESS battery and grid data. The app and this page are in
-Italian; build instructions are in [English](docs/DEVELOPMENT.md).*
+*Android app that joins SolarEdge production with FoxESS battery and grid data, in English, German, French, Spanish,
+Portuguese and Italian. This page is in Italian; build instructions are in [English](docs/DEVELOPMENT.md).*
 
 **[Scarica l'ultima versione](https://github.com/gfoiani/solar-monitor/releases/latest)** · [Installazione](#installazione) ·
 [Quando serve](#quando-serve) · [Privacy](#privacy-e-sicurezza) · [Limiti](#limiti)
@@ -38,6 +38,15 @@ Nessuna delle due può dirti quanto consumi e quanto risparmi. Solar Monitor leg
   mese in cui parte: se la tariffa cambia, i mesi passati restano calcolati con quella vecchia.
 
 Quando un dato manca, l'app lo dice invece di mostrare zero.
+
+## Lingua e valuta
+
+L'app parla **italiano, inglese, tedesco, francese, spagnolo e portoghese**. Segue la lingua del telefono; se non la
+conosce usa l'inglese. Per sceglierne un'altra vai in **Impostazioni → Lingua**, oppure tocca il mappamondo nella prima
+schermata. Date e numeri seguono la lingua e il Paese.
+
+Prezzi e risparmio sono in euro. In **Impostazioni → Valuta** puoi scegliere tra 17 valute: cambia solo il simbolo, i
+prezzi già inseriti non vengono convertiti.
 
 ## Quando serve
 
@@ -129,7 +138,9 @@ I prezzi servono solo per il risparmio: puoi inserirli anche dopo.
 - **Provata su un solo impianto reale**, in Italia. Su impianti diversi alcuni valori potrebbero essere letti male:
   all'inizio confrontali con le app originali.
 - **Un impianto SolarEdge e un inverter FoxESS alla volta.** Se ne hai di più, l'app chiede quale inverter usare.
-- **Pensata per l'Italia:** testi in italiano, prezzi in euro e ore di buio calcolate per le nostre latitudini.
+- **Ore di buio calcolate per l'Italia:** molto più a nord o a sud, la produzione all'alba e al tramonto può risultare
+  imprecisa.
+- **Traduzioni non riviste da madrelingua:** se una frase suona male, segnalala. Il portoghese è quello europeo.
 - **I valori «in questo momento» sono indicativi**, perché i due servizi si aggiornano in momenti diversi.
 - **Il risparmio è una stima sulla sola energia:** non comprende le quote fisse della bolletta né il costo
   dell'impianto.

@@ -61,6 +61,8 @@ tag="v$version"
 [[ -f android/key.properties ]] || fail "android/key.properties is missing: see docs/DEVELOPMENT.md"
 if $publish; then check_publishable; fi
 
+# Also writes the Dart code of the translations, which git ignores.
+fvm flutter pub get
 fvm flutter analyze
 fvm flutter test
 fvm flutter build apk --split-per-abi --target-platform android-arm,android-arm64

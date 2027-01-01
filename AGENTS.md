@@ -26,6 +26,8 @@ If they are not installed, carry on without them: the rules below still apply.
 Everything goes through `fvm` (Flutter 3.50.4, see `.fvmrc`).
 
 ```sh
+fvm flutter pub get                      # also writes the Dart code of the translations
+fvm flutter gen-l10n                     # the same, after changing an .arb file
 fvm dart format lib test tool            # 120 columns, set in analysis_options.yaml
 fvm flutter analyze
 fvm flutter test --coverage              # keep line coverage at 80% or more
@@ -44,6 +46,7 @@ fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phon
 | `lib/storage` | Encrypted store (credentials) and plain store (readings) | Mix the two |
 | `lib/providers.dart`, `lib/account_actions.dart` | Riverpod wiring; changes that span settings, sessions and cache | Hold UI |
 | `lib/features` | One folder per screen | Call the clouds directly |
+| `lib/l10n` | Every text shown to the user, one `.arb` file per language | Hold other Dart code: git ignores it, it is generated |
 | `lib/shared` | Formatting, charts and cards used by several screens | Depend on a feature |
 | `tool/` | Command-line entry points | Hold logic that `lib/` could test |
 
@@ -86,8 +89,13 @@ fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phon
   signature joins the parts with the literal characters `\r\n`, not a line break.
 - **FoxESS has no weekly report**: a week is cut out of the months it touches.
 - Immutable models, small files, tests first. Tests never touch the network.
-- Text shown to the user is in Italian, and so are the README and the release notes; code,
-  comments and the other docs are in English.
+- **No text in the code.** What the user reads is in `lib/l10n/app_*.arb`, in all six languages;
+  Italian is the template. `lib/core` raises a kind of failure (`ApiFailure`) and
+  `lib/shared/failure_texts.dart` turns it into words. Tests check both.
+- **Numbers, money and dates go through `Formats`**, which knows the language and the country.
+- **A currency is only a name for the prices.** It is saved with them, a missing one is the euro,
+  and changing it converts nothing. The language is saved apart, and outlives "delete all data".
+- The README and the release notes are in Italian; code, comments and the other docs in English.
 - **The repository is public.** No credentials, serial numbers, Site IDs or personal details in
   code, tests, docs, screenshots or commit messages. Screenshots use the sample data.
 - After a UI change, look at it on an emulator: tests do not notice an invisible bar.

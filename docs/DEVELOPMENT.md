@@ -26,6 +26,21 @@ installs on an older 32-bit phone, but the app closes as soon as it is opened.
 
 An APK signed with your own key cannot update one from the releases page: uninstall that first.
 
+## Texts and languages
+
+Texts are in `lib/l10n/app_<language>.arb`. `app_it.arb` is the template: it also declares the
+values that each text takes. `fvm flutter pub get`, `test`, `run` and `build` write the Dart code
+from them; after a change, `fvm flutter gen-l10n` does it alone.
+
+To add a language:
+
+1. Copy `app_en.arb` to `app_<code>.arb` and translate every text.
+2. Add the language to `AppLanguage`, with its own name and the country to take formats from.
+3. Run the tests: they check that no text or value is missing, and that every screen fits a
+   small phone with very large text.
+
+To add a currency, add it to `Currency` and its name to `currencyName` in every file.
+
 ## Publish a release
 
 Every release carries two APKs: 64 bit for nearly all phones, 32 bit for the older ones.
