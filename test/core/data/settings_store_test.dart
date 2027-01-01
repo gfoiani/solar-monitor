@@ -2,13 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:solar_monitor/core/data/app_settings.dart';
 import 'package:solar_monitor/core/data/key_value_store.dart';
 import 'package:solar_monitor/core/data/settings_store.dart';
-import 'package:solar_monitor/core/energy/savings.dart';
+import 'package:solar_monitor/core/energy/prices.dart';
 
 void main() {
-  const settings = AppSettings(
-    solarEdge: SolarEdgeAccount(email: 'me@example.com', password: 'p"ss', siteId: '12'),
-    foxEss: FoxEssAccount(apiKey: 'k', serial: 'SN1'),
-    prices: EnergyPrices(buy: 0.3, sell: 0),
+  final settings = AppSettings(
+    solarEdge: const SolarEdgeAccount(email: 'me@example.com', password: 'p"ss', siteId: '12'),
+    foxEss: const FoxEssAccount(apiKey: 'k', serial: 'SN1'),
+    prices: PriceList.single(const EnergyPrices(buy: 0.3, sell: 0))
+        .withEntry(PriceEntry(from: DateTime(2027, 2), prices: const EnergyPrices(buy: 0.4, sell: 0.1))),
   );
 
   test('has nothing before the first save', () async {
@@ -23,7 +24,8 @@ void main() {
 
     expect(loaded?.solarEdge?.password, 'p"ss');
     expect(loaded?.foxEss?.serial, 'SN1');
-    expect(loaded?.prices?.buy, 0.3);
+    expect(loaded?.prices?.at(DateTime(2027, 1, 31)).buy, 0.3);
+    expect(loaded?.prices?.at(DateTime(2027, 2)).buy, 0.4);
     expect(loaded?.isDemo, isFalse);
   });
 
@@ -44,6 +46,26 @@ void main() {
     await kv.write(SettingsStore.storageKey, 'not json');
 
     expect(await SettingsStore(kv).load(), isNull);
+  });
+
+  test('reads the single price saved by earlier versions', () async {
+    final kv = InMemoryKeyValueStore();
+    await kv.write(SettingsStore.storageKey, '{"prices":{"buy":0.25,"sell":0.1},"isDemo":false}');
+
+    final loaded = await SettingsStore(kv).load();
+
+    expect(loaded?.prices?.at(DateTime(2021)).buy, 0.25);
+    expect(loaded?.prices?.at(DateTime(2030)).sell, 0.1);
+  });
+
+  test('ignores a damaged price and keeps the good ones', () async {
+    final kv = InMemoryKeyValueStore();
+    await kv.write(
+      SettingsStore.storageKey,
+      '{"prices":[{"from":"x","buy":1,"sell":1},{"from":"2027-01-01","buy":0.25,"sell":0.1}]}',
+    );
+
+    expect((await SettingsStore(kv).load())?.prices?.entries.single.prices.buy, 0.25);
   });
 
   test('forgets everything on request', () async {

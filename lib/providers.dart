@@ -11,9 +11,10 @@ import 'core/data/cloud_plant_repository.dart';
 import 'core/data/demo_plant_repository.dart';
 import 'core/data/key_value_store.dart';
 import 'core/data/plant_repository.dart';
+import 'core/data/rejected_login_store.dart';
 import 'core/data/settings_store.dart';
 import 'core/energy/period.dart';
-import 'core/energy/savings.dart';
+import 'core/energy/prices.dart';
 import 'features/setup/account_checker.dart';
 import 'storage/platform_stores.dart';
 
@@ -52,7 +53,7 @@ class SettingsNotifier extends AsyncNotifier<AppSettings?> {
     state = AsyncData(settings);
   }
 
-  Future<void> savePrices(EnergyPrices prices) async =>
+  Future<void> savePrices(PriceList? prices) async =>
       save((state.value ?? const AppSettings()).withPrices(prices));
 
   /// See `AccountActions.deleteEverything`, which also forgets the readings.
@@ -81,6 +82,7 @@ final repositoryProvider = Provider<PlantRepository>((ref) {
             password: solarEdge.password,
             siteId: solarEdge.siteId,
             client: client,
+            rejectionMemory: RejectedLoginStore(ref.watch(secureStoreProvider), solarEdge),
             now: now,
           ),
     solarId: solarEdge?.siteId ?? '',

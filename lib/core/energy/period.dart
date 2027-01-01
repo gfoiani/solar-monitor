@@ -69,6 +69,13 @@ final class Period {
         PeriodKind.year => DateTime(moment.year, moment.month),
       };
 
+  /// The first moment after [bucket].
+  DateTime endOf(DateTime bucket) => switch (kind) {
+        PeriodKind.day => bucket.add(const Duration(hours: 1)),
+        PeriodKind.week || PeriodKind.month => DateTime(bucket.year, bucket.month, bucket.day + 1),
+        PeriodKind.year => DateTime(bucket.year, bucket.month + 1),
+      };
+
   bool isOngoing(DateTime now) => !isFuture(now) && now.isBefore(end);
   bool isFuture(DateTime now) => now.isBefore(start);
 

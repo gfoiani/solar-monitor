@@ -16,6 +16,8 @@ final class SourceReading<T extends Object> {
   /// When the value was true, as far as it is known.
   final DateTime? savedAt;
   final ApiException? error;
+
+  SourceReading<T> withValue(T value) => SourceReading(value: value, savedAt: savedAt, error: error);
 }
 
 final class PeriodReading {

@@ -5,7 +5,7 @@ import '../../providers.dart';
 import '../../shared/format.dart';
 import '../setup/setup_screen.dart';
 import 'delete_dialog.dart';
-import 'prices_dialog.dart';
+import 'prices_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -13,7 +13,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider).value;
-    final prices = settings?.prices;
+    final prices = settings?.prices?.at(ref.watch(clockProvider)());
     String status(Object? account) => account == null ? 'Non collegato' : 'Collegato';
     return Scaffold(
       appBar: AppBar(title: const Text('Impostazioni')),
@@ -31,9 +31,9 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: Text(
               prices == null
                   ? 'Da impostare'
-                  : 'Paghi ${formatNumber(prices.buy, 3)} €, ti pagano ${formatNumber(prices.sell, 3)} € al kWh',
+                  : 'Ora paghi ${formatPrice(prices.buy)} €, ti pagano ${formatPrice(prices.sell)} € al kWh',
             ),
-            onTap: () => showPricesDialog(context, ref),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PricesScreen())),
           ),
           ListTile(
             leading: const Icon(Icons.delete_outline),

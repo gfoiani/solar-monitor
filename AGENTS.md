@@ -59,7 +59,16 @@ fvm flutter build apk --target-platform android-arm64
 - **Credentials** go only to their own service, over HTTPS. Never log them, put them in
   an error message, or commit them. `.env` is for the probe and is ignored by git.
 - **Never repeat a login by itself.** Automatic retries are off in Riverpod, and the
-  SolarEdge client pauses after an unexpected answer: repeated attempts can lock the account.
+  SolarEdge client pauses after an unexpected answer, or one lost after the password was
+  sent: repeated attempts can lock the account. A refused password is remembered across
+  restarts, until the accounts are saved again.
+- **Copies of a different age are not joined as they are.** When one service fails, its saved
+  copy may hold half a day. `withEvenCopies` drops the steps that were not over by then.
+- **Prices have a history.** Each holds from the first day of a month until the next one, the
+  first also covers everything before, the last has no end. Savings are worked out month by
+  month or day by day, never on the total of a period with today's price.
+- **Release APKs are signed with the key in `android/key.properties`**, never with the debug
+  key: an app signed with another key cannot be updated. See the README.
 - **Sample data are always labelled** on screen, and never mixed with real ones.
 - UI imports `package:material_ui/material_ui.dart`, not `flutter/material.dart`.
 - **The SolarEdge login is not an official API.** It mirrors what the website does, after

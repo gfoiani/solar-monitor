@@ -70,6 +70,7 @@ Future<InMemoryKeyValueStore> pumpApp(
   KeyValueStore? cacheStore,
   double textScale = 1,
   Size size = const Size(400, 2400),
+  bool settles = true,
 }) async {
   tester.view
     ..physicalSize = size
@@ -90,6 +91,8 @@ Future<InMemoryKeyValueStore> pumpApp(
   await tester.pumpWidget(
     ProviderScope(retry: (_, _) => null, overrides: overrides, child: const SolarMonitorApp()),
   );
-  await tester.pumpAndSettle();
+  // Something that never ends, like a progress circle, never settles.
+  settles ? await tester.pumpAndSettle() : await tester.pump();
+  if (!settles) await tester.pump();
   return store;
 }

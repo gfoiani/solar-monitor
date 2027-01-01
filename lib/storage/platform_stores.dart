@@ -18,8 +18,18 @@ final class SecureKeyValueStore implements KeyValueStore {
   Future<void> write(String key, String value) =>
       _guard(() => _storage.write(key: key, value: value));
 
+  // For when the user asks to erase everything: then the unreadable key goes too. The plugin
+  // opens the key even to delete, so without this an unreadable one could never be replaced.
+  static const _resettingStorage = FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: true));
+
   @override
-  Future<void> clear() => _guard(_storage.deleteAll);
+  Future<void> clear() async {
+    try {
+      await _guard(_storage.deleteAll);
+    } on StorageException {
+      await _guard(_resettingStorage.deleteAll, orElse: const StorageException.beyondRepair());
+    }
+  }
 }
 
 /// Plain storage for saved readings. Never for credentials.
@@ -37,10 +47,13 @@ final class CacheKeyValueStore implements KeyValueStore {
   Future<void> clear() => _guard(_preferences.clear);
 }
 
-Future<T> _guard<T>(Future<T> Function() action) async {
+Future<T> _guard<T>(
+  Future<T> Function() action, {
+  StorageException orElse = const StorageException(),
+}) async {
   try {
     return await action();
   } on PlatformException {
-    throw const StorageException();
+    throw orElse;
   }
 }

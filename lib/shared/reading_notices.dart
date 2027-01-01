@@ -15,8 +15,7 @@ List<Widget> periodNotices(PeriodReading reading, PeriodEnergy energy, DateTime 
   final knownUntil = energy.knownUntil;
   final steps = gaps == 1 ? _oneStep(energy.period.kind) : '$gaps ${_steps(energy.period.kind)}';
   final missing = energy.missingFromBuckets;
-  final isLate = energy.period.kind == PeriodKind.day &&
-      energy.period.isOngoing(now) &&
+  final isLate = energy.period.isOngoing(now) &&
       knownUntil != null &&
       knownUntil.isBefore(energy.period.bucketOf(now));
   return [
@@ -36,7 +35,7 @@ List<Widget> periodNotices(PeriodReading reading, PeriodEnergy energy, DateTime 
       ),
     if (energy.isSumOfHours)
       const NoticeCard(message: 'Totali ricavati dalle singole ore: possono essere un po\' più bassi del reale.'),
-    if (isLate) NoticeCard(message: 'Dati arrivati fino alle ${formatTime(knownUntil)}.'),
+    if (isLate) NoticeCard(message: _lateness(energy.period.kind, knownUntil)),
     if (energy.summary case final summary?
         when summary.imbalance > max(_smallImbalanceKwh, summary.consumption * _smallImbalanceRatio))
       NoticeCard(
@@ -70,6 +69,15 @@ List<Widget> _sourceNotices(ApiService service, SourceReading<Object> reading, {
       NoticeCard(message: '${service.label} non è collegato: $whenMissing.'),
   ];
 }
+
+/// [knownUntil] is the first moment that is not known.
+String _lateness(PeriodKind kind, DateTime knownUntil) => switch (kind) {
+      PeriodKind.day => 'Dati arrivati fino alle ${formatTime(knownUntil)}.',
+      PeriodKind.week ||
+      PeriodKind.month =>
+        'I totali arrivano fino al ${formatDayMonth(DateTime(knownUntil.year, knownUntil.month, knownUntil.day - 1))}.',
+      PeriodKind.year => 'I totali arrivano fino a ${formatPeriod(Period.month(knownUntil).previous)}.',
+    };
 
 String _steps(PeriodKind kind) => switch (kind) {
       PeriodKind.day => 'ore',

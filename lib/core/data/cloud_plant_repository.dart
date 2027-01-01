@@ -6,6 +6,7 @@ import '../api/solar_edge/site_energy_reading.dart';
 import '../api/sources.dart';
 import '../energy/period.dart';
 import '../energy/period_energy.dart';
+import 'even_copies.dart';
 import 'key_value_store.dart';
 import 'plant_repository.dart';
 import 'week_reading.dart';
@@ -120,7 +121,7 @@ final class CloudPlantRepository implements PlantRepository {
               decode: (json) => FoxReport.fromSeries(json, length: period.length),
             ),
     ).wait;
-    return PeriodReading(solar: solarReading, fox: foxReading);
+    return withEvenCopies(period, PeriodReading(solar: solarReading, fox: foxReading));
   }
 
   @override
@@ -202,8 +203,22 @@ final class CloudPlantRepository implements PlantRepository {
     }
   }
 
-  Future<void> _save(String key, DateTime now, Object data) =>
-      _store.write(key, jsonEncode({'savedAt': now.toIso8601String(), 'data': data}));
+  /// A copy that cannot be saved must not hide the answer it was made from.
+  Future<void> _save(String key, DateTime now, Object data) async {
+    try {
+      await _store.write(key, jsonEncode({'savedAt': now.toIso8601String(), 'data': data}));
+    } on StorageException {
+      // The next reading asks the service again.
+    }
+  }
+
+  Future<String?> _readRaw(String key) async {
+    try {
+      return await _store.read(key);
+    } on StorageException {
+      return null; // As if it had never been saved.
+    }
+  }
 
   bool _isFresh(DateTime savedAt, Duration limit) {
     final age = _now().difference(savedAt);
@@ -214,7 +229,7 @@ final class CloudPlantRepository implements PlantRepository {
     String key,
     T Function(List<Map<String, dynamic>>) decode,
   ) async {
-    final raw = await _store.read(key);
+    final raw = await _readRaw(key);
     if (raw == null) return null;
     try {
       return switch (jsonDecode(raw)) {

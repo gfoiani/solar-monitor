@@ -5,6 +5,7 @@ import '../../energy/period.dart';
 import '../api_exception.dart';
 import '../http_guard.dart';
 import '../sources.dart';
+import 'rejection_memory.dart';
 import 'site_energy_reading.dart';
 import 'solar_edge_login.dart';
 
@@ -13,6 +14,9 @@ const _sessionLifetime = Duration(hours: 1);
 
 // How long to leave alone a login or a page that failed in a way time rarely fixes.
 const _pauseAfterFailure = Duration(minutes: 30);
+
+// Long enough not to send the password at every refresh, short enough for a weak signal.
+const _pauseAfterLostAnswer = Duration(minutes: 5);
 const _denied = AuthApiException(_service, 'l\'account non può leggere questo impianto.');
 const _measurementTypes = [
   'production',
@@ -30,6 +34,7 @@ final class SolarEdgeClient implements SolarSource {
     required String password,
     required String siteId,
     required http.Client client,
+    this._rejectionMemory,
     DateTime Function()? now,
   })  : _siteId = _checkedSiteId(siteId),
         _client = client,
@@ -40,6 +45,7 @@ final class SolarEdgeClient implements SolarSource {
   final http.Client _client;
   final SolarEdgeLogin _login;
   final DateTime Function() _now;
+  final RejectionMemory? _rejectionMemory;
 
   SolarEdgeSession? _session;
   Future<SolarEdgeSession>? _pendingLogin;
@@ -121,9 +127,9 @@ final class SolarEdgeClient implements SolarSource {
 
   /// Parallel callers share one login.
   ///
-  /// After a wrong password this client stays closed: trying again could lock the account.
-  /// After an unexpected answer it waits, since the password may have been sent. Without a
-  /// network it can try again at once.
+  /// After a wrong password this client stays closed, also at the next start of the app:
+  /// trying again could lock the account. After an unexpected answer, or one that got lost
+  /// once the password was sent, it waits. Without a network it can try again at once.
   Future<SolarEdgeSession> _ensureSession() async {
     final now = _now();
     final current = _session;
@@ -134,12 +140,16 @@ final class SolarEdgeClient implements SolarSource {
   }
 
   Future<SolarEdgeSession> _signIn() async {
+    var isPasswordSent = false;
     try {
-      return _session = await _login.signIn(_now());
-    } on AuthApiException catch (e) {
-      _rejection = e;
+      if (await _rejectionMemory?.isRejected() ?? false) throw refusedBefore;
+      return _session = await _login.signIn(_now(), onPasswordSent: () => isPasswordSent = true);
+    } on AuthApiException {
+      _rejection = refusedBefore;
+      if (isPasswordSent) await _rejectionMemory?.remember();
       rethrow;
-    } on NetworkApiException {
+    } on NetworkApiException catch (e) {
+      if (isPasswordSent) _loginPause = (error: e, until: _now().add(_pauseAfterLostAnswer));
       rethrow;
     } on ApiException catch (e) {
       _loginPause = (error: e, until: _now().add(_pauseAfterFailure));

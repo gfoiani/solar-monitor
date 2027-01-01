@@ -35,8 +35,10 @@ class _Root extends ConsumerWidget {
             body: MessageView(
               icon: Icons.lock_outline,
               message: 'Non riesco a leggere le impostazioni salvate su questo telefono.',
-              actionLabel: 'Ricomincia da capo',
-              onAction: () => confirmAndDeleteEverything(context, ref),
+              actionLabel: 'Riprova',
+              onAction: () => ref.invalidate(settingsProvider),
+              otherLabel: 'Ricomincia da capo',
+              onOther: () => confirmAndDeleteEverything(context, ref),
             ),
           ),
         _ => const Scaffold(body: Center(child: CircularProgressIndicator())),

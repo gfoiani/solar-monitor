@@ -1,4 +1,4 @@
-import '../energy/savings.dart';
+import '../energy/prices.dart';
 
 final class SolarEdgeAccount {
   const SolarEdgeAccount({required this.email, required this.password, required this.siteId});
@@ -21,11 +21,11 @@ final class AppSettings {
 
   final SolarEdgeAccount? solarEdge;
   final FoxEssAccount? foxEss;
-  final EnergyPrices? prices;
+  final PriceList? prices;
 
   /// Shows sample data instead of a real plant.
   final bool isDemo;
 
-  AppSettings withPrices(EnergyPrices prices) =>
+  AppSettings withPrices(PriceList? prices) =>
       AppSettings(solarEdge: solarEdge, foxEss: foxEss, prices: prices, isDemo: isDemo);
 }

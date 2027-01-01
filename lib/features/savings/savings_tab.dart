@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/energy/energy_summary.dart';
 import '../../core/energy/period.dart';
+import '../../core/energy/prices.dart';
 import '../../core/energy/savings.dart';
 import '../../providers.dart';
 import '../../shared/format.dart';
@@ -12,7 +12,7 @@ import '../../shared/period_picker.dart';
 import '../../shared/reading_notices.dart';
 import '../../shared/section_card.dart';
 import '../home/refreshable_list.dart';
-import '../settings/prices_dialog.dart';
+import '../settings/prices_screen.dart';
 
 class SavingsTab extends ConsumerWidget {
   const SavingsTab({super.key});
@@ -27,7 +27,7 @@ class SavingsTab extends ConsumerWidget {
         message: 'Per calcolare il risparmio servono due prezzi, che trovi in bolletta: '
             'quanto paghi l\'energia e quanto ti pagano quella che vendi.',
         actionLabel: 'Imposta i prezzi',
-        onAction: () => showPricesDialog(context, ref),
+        onAction: () => addFirstPrice(context, ref),
       );
     }
     return RefreshableList(
@@ -48,7 +48,11 @@ class SavingsTab extends ConsumerWidget {
             spacing: 12,
             children: [
               ...periodNotices(reading, energy, now),
-              if (energy.summary case final summary?) _SavingsCard(summary: summary, prices: prices),
+              if (Savings.over(energy, prices) case final savings?)
+                _SavingsCard(
+                  savings: savings,
+                  prices: {for (final bucket in energy.buckets) prices.at(bucket.start)},
+                ),
             ],
           ),
         ),
@@ -58,14 +62,19 @@ class SavingsTab extends ConsumerWidget {
 }
 
 class _SavingsCard extends StatelessWidget {
-  const _SavingsCard({required this.summary, required this.prices});
+  const _SavingsCard({required this.savings, required this.prices});
 
-  final EnergySummary summary;
-  final EnergyPrices prices;
+  final Savings savings;
+
+  /// Those that were valid at some time in the period.
+  final Set<EnergyPrices> prices;
+
+  String get _priceNote => prices.length == 1
+      ? 'paghi ${formatPrice(prices.single.buy)} € e ti pagano ${formatPrice(prices.single.sell)} € al kWh'
+      : 'ogni mese è calcolato con il prezzo che valeva allora';
 
   @override
   Widget build(BuildContext context) {
-    final savings = Savings.of(summary, prices);
     final text = Theme.of(context).textTheme;
     final hasEarned = savings.actualCost < 0;
     return SectionCard(
@@ -92,9 +101,8 @@ class _SavingsCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'È una stima sulla sola energia: paghi ${formatNumber(prices.buy, 3)} € e ti pagano '
-            '${formatNumber(prices.sell, 3)} € al kWh. Non comprende le quote fisse della bolletta '
-            'né il costo dell\'impianto.',
+            'È una stima sulla sola energia: $_priceNote. Non comprende le quote fisse della '
+            'bolletta né il costo dell\'impianto.',
             style: text.bodySmall,
           ),
         ],

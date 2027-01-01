@@ -11,12 +11,20 @@ const _weekdays = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 
 // From here on decimals are noise.
 const _wholeFrom = 100;
 
+const _priceDecimals = 6;
+
 String formatKwh(double? value) =>
     value == null ? unknownText : '${formatNumber(value, value.abs() >= _wholeFrom ? 0 : 1)} kWh';
 
 String formatKw(double? value) => value == null ? unknownText : '${formatNumber(value, 1)} kW';
 
 String formatEuro(double value) => '${formatNumber(value, 2)} €';
+
+/// A price per kWh with all its decimals, which bills carry up to the sixth, but at least two.
+String formatPrice(double value) {
+  final text = formatNumber(value, _priceDecimals);
+  return text.replaceFirst(RegExp(r'0{1,4}$'), '');
+}
 
 String formatPercent(double? ratio) => ratio == null ? unknownText : '${(ratio * 100).round()}%';
 
@@ -34,7 +42,7 @@ double? parseDecimal(String text) {
 }
 
 String formatPeriod(Period period) => switch (period.kind) {
-      PeriodKind.day => '${_weekdays[period.start.weekday - 1]} ${_dayMonth(period.start)} ${period.start.year}',
+      PeriodKind.day => '${_weekdays[period.start.weekday - 1]} ${formatDayMonth(period.start)} ${period.start.year}',
       PeriodKind.week => _dayRange(period.buckets.first, period.buckets.last),
       PeriodKind.month => '${_months[period.start.month - 1]} ${period.start.year}',
       PeriodKind.year => '${period.start.year}',
@@ -44,17 +52,17 @@ String formatPeriod(Period period) => switch (period.kind) {
 String _dayRange(DateTime first, DateTime last) {
   final start = switch ((first.year == last.year, first.month == last.month)) {
     (true, true) => '${first.day}',
-    (true, false) => _dayMonth(first),
-    (false, _) => '${_dayMonth(first)} ${first.year}',
+    (true, false) => formatDayMonth(first),
+    (false, _) => '${formatDayMonth(first)} ${first.year}',
   };
-  return '$start – ${_dayMonth(last)} ${last.year}';
+  return '$start – ${formatDayMonth(last)} ${last.year}';
 }
 
 /// The full name of one step of [kind], for tables and tooltips.
 String formatBucket(PeriodKind kind, DateTime bucket) => switch (kind) {
       PeriodKind.day => 'ore ${bucket.hour}',
       PeriodKind.week => '${_weekdays[bucket.weekday - 1]} ${bucket.day}',
-      PeriodKind.month => _dayMonth(bucket),
+      PeriodKind.month => formatDayMonth(bucket),
       PeriodKind.year => _months[bucket.month - 1],
     };
 
@@ -69,7 +77,7 @@ String formatAxis(PeriodKind kind, DateTime bucket) => switch (kind) {
 String formatTime(DateTime time) => '${_two(time.hour)}:${_two(time.minute)}';
 
 /// '15 luglio alle 09:05'
-String formatDayTime(DateTime time) => '${_dayMonth(time)} alle ${formatTime(time)}';
+String formatDayTime(DateTime time) => '${formatDayMonth(time)} alle ${formatTime(time)}';
 
-String _dayMonth(DateTime date) => '${date.day} ${_months[date.month - 1]}';
+String formatDayMonth(DateTime date) => '${date.day} ${_months[date.month - 1]}';
 String _two(int value) => '$value'.padLeft(2, '0');

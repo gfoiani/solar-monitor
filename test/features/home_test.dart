@@ -7,7 +7,7 @@ import 'package:solar_monitor/core/api/solar_edge/site_energy_reading.dart';
 import 'package:solar_monitor/core/data/app_settings.dart';
 import 'package:solar_monitor/core/data/plant_repository.dart';
 import 'package:solar_monitor/core/energy/period.dart';
-import 'package:solar_monitor/core/energy/savings.dart';
+import 'package:solar_monitor/core/energy/prices.dart';
 import 'package:solar_monitor/core/energy/energy_slot.dart';
 import 'package:solar_monitor/shared/energy_chart.dart';
 
@@ -195,7 +195,7 @@ void main() {
       settings: AppSettings(
         solarEdge: bothAccounts.solarEdge,
         foxEss: bothAccounts.foxEss,
-        prices: const EnergyPrices(buy: 0.3, sell: 0.1),
+        prices: PriceList.single(const EnergyPrices(buy: 0.3, sell: 0.1)),
       ),
       repository: FakePlantRepository(onPeriod: _reading),
       textScale: 2,

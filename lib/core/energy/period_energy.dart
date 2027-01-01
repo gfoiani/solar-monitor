@@ -77,7 +77,7 @@ final class PeriodEnergy {
       period: period,
       buckets: List.unmodifiable(buckets),
       gaps: List.unmodifiable(gaps),
-      knownUntil: lastKnown < 0 ? null : _endOf(period, buckets[lastKnown].start),
+      knownUntil: lastKnown < 0 ? null : period.endOf(buckets[lastKnown].start),
       production: total?.production ?? (productions.isEmpty ? null : productions.reduce((a, b) => a + b)),
       summary: whole ?? sum,
       hasCompleteTotals: gaps.isEmpty || whole != null || (fox == null && total?.production != null),
@@ -149,12 +149,6 @@ final class PeriodEnergy {
             batteryDischarge: batteryDischarge,
           ),
         _ => null,
-      };
-
-  static DateTime _endOf(Period period, DateTime bucket) => switch (period.kind) {
-        PeriodKind.day => bucket.add(const Duration(hours: 1)),
-        PeriodKind.week || PeriodKind.month => DateTime(bucket.year, bucket.month, bucket.day + 1),
-        PeriodKind.year => DateTime(bucket.year, bucket.month + 1),
       };
 }
 

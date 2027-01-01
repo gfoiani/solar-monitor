@@ -11,6 +11,9 @@ import 'pkce.dart';
 const _service = ApiService.solarEdge;
 const _maxRedirects = 10;
 
+// What may come with the login form shown again.
+const _rejectionStatuses = {400, 401};
+
 // The public client id of the SolarEdge website itself; it is not a secret.
 const _clientId = 'ugfnsujd3384sshcjehaphlh3';
 const _loginHost = 'login.solaredge.com';
@@ -24,6 +27,12 @@ const _unexpectedPage = ResponseApiException(
 );
 
 const _wrongCredentials = AuthApiException(_service, 'email o password non corrette.');
+
+/// For every attempt after a refusal: nothing is sent any more, so say how to go on.
+const refusedBefore = AuthApiException(
+  _service,
+  'accesso già rifiutato. Controlla email e password in Impostazioni, Collegamenti, e salva per riprovare.',
+);
 const _refused = ResponseApiException(_service, 'accesso rifiutato dal servizio, riprova più tardi.');
 
 final class SolarEdgeSession {
@@ -50,7 +59,9 @@ final class SolarEdgeLogin {
   final String _password;
   final http.Client _client;
 
-  Future<SolarEdgeSession> signIn(DateTime now) async {
+  /// Calls [onPasswordSent] just before the password leaves the phone: from then on a failure
+  /// does not tell whether the service received it.
+  Future<SolarEdgeSession> signIn(DateTime now, {required void Function() onPasswordSent}) async {
     final pkce = Pkce.generate();
     final authorize = Uri.https(_loginHost, '/oauth2/authorize', {
       'client_id': _clientId,
@@ -60,25 +71,26 @@ final class SolarEdgeLogin {
       'code_challenge_method': 'S256',
     });
 
-    final loginPage = await _follow(http.Request('GET', authorize), const CookieStore(), onDenied: _refused);
-    final authorized = loginPage.code == null ? await _submitCredentials(loginPage) : loginPage;
+    final loginPage = await _follow(http.Request('GET', authorize), const CookieStore());
+    final authorized = loginPage.code == null ? await _submitCredentials(loginPage, onPasswordSent) : loginPage;
     final code = authorized.code;
     if (code == null) throw _unexpectedPage;
 
     return _openSession(code: code, verifier: pkce.verifier, cookies: authorized.cookies, now: now);
   }
 
-  Future<_Hop> _submitCredentials(_Hop page) async {
+  Future<_Hop> _submitCredentials(_Hop page, void Function() onPasswordSent) async {
     final form = LoginForm.parse(page.body, pageUrl: page.url);
     if (form == null || form.action.host != _loginHost) throw _unexpectedPage;
 
     final request = http.Request('POST', form.action)
       ..bodyFields = form.fill(username: _email, password: _password);
-    final result = await _follow(request, page.cookies, onDenied: _wrongCredentials, acceptsBadRequest: true);
+    onPasswordSent();
+    final result = await _follow(request, page.cookies, acceptsRejection: true);
     if (result.code != null) return result;
 
     // Showing the same form again, with status 400, is how the page says that the
-    // credentials are wrong.
+    // credentials are wrong. A bare refusal is not: a filter in front of the site does that.
     throw LoginForm.parse(result.body, pageUrl: result.url) == null
         ? _unexpectedPage
         : _wrongCredentials;
@@ -128,10 +140,7 @@ final class SolarEdgeLogin {
 
   /// Follows redirects by hand, to collect cookies and to stop at the callback, whose
   /// address carries the authorization code.
-  Future<_Hop> _follow(http.Request first, CookieStore initial, {
-    required ApiException onDenied,
-    bool acceptsBadRequest = false,
-  }) async {
+  Future<_Hop> _follow(http.Request first, CookieStore initial, {bool acceptsRejection = false}) async {
     var request = first;
     var cookies = initial;
     for (var i = 0; i < _maxRedirects; i++) {
@@ -141,9 +150,11 @@ final class SolarEdgeLogin {
       final location = response.headers['location'];
       final isRedirect = response.statusCode >= 300 && response.statusCode < 400 && location != null;
       if (!isRedirect) {
-        final isForm = acceptsBadRequest && response.statusCode == 400;
-        if (!isForm) checkStatus(_service, response, onDenied: onDenied);
-        return _Hop(url: request.url, cookies: cookies, body: response.body);
+        final isRejection = acceptsRejection && _rejectionStatuses.contains(response.statusCode);
+        if (!isRejection) checkStatus(_service, response, onDenied: _refused);
+        // `response.body` would throw on a page that is not valid text.
+        final body = utf8.decode(response.bodyBytes, allowMalformed: true);
+        return _Hop(url: request.url, cookies: cookies, body: body);
       }
 
       final parsed = Uri.tryParse(location);

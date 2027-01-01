@@ -3,8 +3,7 @@
 An Android app that puts SolarEdge production and FoxESS battery data side by side, and
 works out real consumption, self-consumption and savings.
 
-**Status:** it reads a real plant, checked from the command line with the same code as the
-app. The screens have been tried with sample data only.
+**Status:** it reads a real plant, both on a phone and from the command line.
 
 ## Try the app
 
@@ -15,8 +14,21 @@ fvm flutter build apk --target-platform android-arm64
 Copy `build/app/outputs/flutter-apk/app-release.apk` to the phone and open it. On the first
 start, enter the accounts or choose the sample data. Credentials are encrypted on the phone.
 
-The APK is signed with the debug key of the computer that builds it: an update must be built
-on the same computer, or the app has to be uninstalled first.
+## The signing key
+
+Android installs an update only if it is signed with the same key as the app it replaces.
+The release build reads the key from `android/key.properties`, which git ignores:
+
+```properties
+storeFile=/absolute/path/to/solar-monitor-release.jks
+storePassword=...
+keyAlias=solar-monitor
+keyPassword=...
+```
+
+**Keep a private copy of both files away from this computer.** Without them the app can only
+be uninstalled and installed again, and its accounts and prices entered again. Without
+`key.properties` the APK comes out unsigned, and phones refuse it.
 
 ## Check the real data
 

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../energy/savings.dart';
+import '../energy/prices.dart';
 import 'app_settings.dart';
 import 'key_value_store.dart';
 
@@ -31,7 +31,11 @@ final class SettingsStore {
             'solarEdge': {'email': account.email, 'password': account.password, 'siteId': account.siteId},
           if (settings.foxEss case final account?)
             'foxEss': {'apiKey': account.apiKey, 'serial': account.serial},
-          if (settings.prices case final prices?) 'prices': {'buy': prices.buy, 'sell': prices.sell},
+          if (settings.prices case final list?)
+            'prices': [
+              for (final PriceEntry(:from, :prices) in list.entries)
+                {'from': from.toIso8601String().substring(0, 10), 'buy': prices.buy, 'sell': prices.sell},
+            ],
           'isDemo': settings.isDemo,
         }),
       );
@@ -50,10 +54,20 @@ final class SettingsStore {
           _ => null,
         },
         prices: switch (json['prices']) {
+          final List<dynamic> entries => PriceList.of(entries.map(_decodeEntry).nonNulls),
+          // Up to version 0.1.0 there was a single price, without a date.
           {'buy': final num buy, 'sell': final num sell} =>
-            EnergyPrices(buy: buy.toDouble(), sell: sell.toDouble()),
+            PriceList.single(EnergyPrices(buy: buy.toDouble(), sell: sell.toDouble())),
           _ => null,
         },
         isDemo: json['isDemo'] == true,
       );
+
+  static PriceEntry? _decodeEntry(Object? json) => switch (json) {
+        {'from': final String from, 'buy': final num buy, 'sell': final num sell} => switch (DateTime.tryParse(from)) {
+            final month? => PriceEntry(from: month, prices: EnergyPrices(buy: buy.toDouble(), sell: sell.toDouble())),
+            null => null,
+          },
+        _ => null,
+      };
 }

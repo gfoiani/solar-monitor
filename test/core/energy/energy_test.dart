@@ -4,6 +4,7 @@ import 'package:solar_monitor/core/energy/energy_slot.dart';
 import 'package:solar_monitor/core/energy/energy_summary.dart';
 import 'package:solar_monitor/core/energy/period.dart';
 import 'package:solar_monitor/core/energy/period_energy.dart';
+import 'package:solar_monitor/core/energy/prices.dart';
 import 'package:solar_monitor/core/energy/savings.dart';
 
 import '../../fixtures.dart';
