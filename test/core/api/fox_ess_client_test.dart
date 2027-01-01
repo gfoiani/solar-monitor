@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:solar_monitor/core/api/api_exception.dart';
 import 'package:solar_monitor/core/api/fox_ess/fox_ess_client.dart';
+import 'package:solar_monitor/core/energy/period.dart';
 
 import '../../fixtures.dart';
 
@@ -70,7 +71,7 @@ void main() {
         {'variable': 'feedin', 'unit': 'kWh', 'values': List.filled(24, 0)},
         {'variable': 'loads', 'unit': 'kWh', 'values': List.filled(24, 0.1)},
       ]);
-    }).dayReport('SN1', _day);
+    }).report('SN1', Period.day(_day));
 
     expect(body, containsPair('sn', 'SN1'));
     expect(body, containsPair('dimension', 'day'));
@@ -79,6 +80,53 @@ void main() {
     expect(report.gridImport.take(4), [0.5, null, 0.25, null]);
     expect(report.gridExport, everyElement(0));
     expect(report.batteryCharge, everyElement(isNull), reason: 'the service did not send it');
+  });
+
+  test('reads a month by day and a year by month', () async {
+    final bodies = <Map<String, dynamic>>[];
+    final client = _client((r) async {
+      bodies.add(jsonDecode(r.body) as Map<String, dynamic>);
+      return _ok([
+        {'variable': 'feedin', 'unit': 'kWh', 'values': List.filled(31, 1)},
+      ]);
+    });
+
+    final month = await client.report('SN1', Period.month(DateTime(2026, 2)));
+    final year = await client.report('SN1', Period.year(DateTime(2026)));
+
+    expect(month.gridExport, hasLength(28));
+    expect(year.gridExport, hasLength(12));
+    expect(bodies[0], allOf(containsPair('dimension', 'month'), containsPair('month', 2)));
+    expect(bodies[0].containsKey('day'), isFalse);
+    expect(bodies[1], containsPair('dimension', 'year'));
+    expect(bodies[1].containsKey('month'), isFalse);
+  });
+
+  test('reads the live flows and the battery level', () async {
+    late Map<String, dynamic> body;
+    final live = await _client((r) async {
+      body = jsonDecode(r.body) as Map<String, dynamic>;
+      return _ok([
+        {
+          'deviceSN': 'SN1',
+          'time': '2026-12-31 12:00:00 CET+0100',
+          'datas': [
+            {'variable': 'SoC_1', 'value': 64},
+            {'variable': 'batChargePower', 'unit': 'kW', 'value': 0.8},
+            {'variable': 'batDischargePower', 'unit': 'kW', 'value': 0},
+            {'variable': 'feedinPower', 'unit': 'kW', 'value': null},
+          ],
+        },
+      ]);
+    }).live('SN1');
+
+    expect(body['sns'], ['SN1']);
+    expect(live.batteryLevel, 64);
+    expect(live.batteryCharge, 0.8);
+    expect(live.batteryDischarge, 0);
+    expect(live.gridExport, isNull);
+    expect(live.gridImport, isNull);
+    expect(live.time?.toUtc(), DateTime.utc(2026, 12, 31, 11));
   });
 
   test('reads power samples for one day', () async {
@@ -129,7 +177,7 @@ void main() {
     );
 
     await client.devices();
-    await client.dayReport('SN1', _day);
+    await client.report('SN1', Period.day(_day));
     expect(waits, isEmpty);
 
     now = now.add(const Duration(milliseconds: 300));

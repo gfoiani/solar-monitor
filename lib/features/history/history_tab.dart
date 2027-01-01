@@ -1,0 +1,31 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/energy/period.dart';
+import '../../providers.dart';
+import '../../shared/period_picker.dart';
+import '../../shared/period_view.dart';
+import '../home/refreshable_list.dart';
+
+class HistoryTab extends ConsumerWidget {
+  const HistoryTab({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final period = ref.watch(historyPeriodProvider);
+    return RefreshableList(
+      onRefresh: () async {
+        ref.invalidate(periodProvider(period));
+        await ref.read(periodProvider(period).future);
+      },
+      children: [
+        PeriodPicker(
+          period: period,
+          kinds: PeriodKind.values,
+          onChanged: ref.read(historyPeriodProvider.notifier).select,
+        ),
+        PeriodView(period: period),
+      ],
+    );
+  }
+}

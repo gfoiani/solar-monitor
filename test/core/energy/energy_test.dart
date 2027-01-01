@@ -1,15 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:solar_monitor/core/api/fox_ess/fox_ess_models.dart';
-import 'package:solar_monitor/core/api/solar_edge/site_energy_hour.dart';
-import 'package:solar_monitor/core/energy/day_merge.dart';
+import 'package:solar_monitor/core/api/solar_edge/site_energy_reading.dart';
 import 'package:solar_monitor/core/energy/energy_slot.dart';
 import 'package:solar_monitor/core/energy/energy_summary.dart';
+import 'package:solar_monitor/core/energy/period.dart';
+import 'package:solar_monitor/core/energy/period_energy.dart';
 import 'package:solar_monitor/core/energy/savings.dart';
 
-final _day = DateTime(2026, 7, 1);
+import '../../fixtures.dart';
+
+final _day = Period.day(DateTime(2026, 7, 1));
+final _later = DateTime(2026, 8);
 
 EnergySlot _slot({
-  int hour = 12,
   double production = 0,
   double gridImport = 0,
   double gridExport = 0,
@@ -17,7 +19,6 @@ EnergySlot _slot({
   double discharge = 0,
 }) =>
     EnergySlot(
-      start: DateTime(2026, 7, 1, hour),
       production: production,
       gridImport: gridImport,
       gridExport: gridExport,
@@ -25,19 +26,12 @@ EnergySlot _slot({
       batteryDischarge: discharge,
     );
 
-FoxDayReport _report({List<double?>? gridImport, List<double?>? discharge}) => FoxDayReport(
-      gridImport: gridImport ?? List.filled(24, 0.5),
-      gridExport: List.filled(24, 0),
-      batteryCharge: List.filled(24, 0),
-      batteryDischarge: discharge ?? List.filled(24, 0),
-      load: List.filled(24, 0.5),
-      production: List.filled(24, 0),
-    );
-
-List<SiteEnergyHour> _production(Map<int, double?> byHour) => [
+List<SiteEnergyReading> _production(Map<int, double?> byHour) => [
       for (final MapEntry(key: hour, value: kwh) in byHour.entries)
-        SiteEnergyHour(start: DateTime(2026, 7, 1, hour), production: kwh),
+        SiteEnergyReading(start: DateTime(2026, 7, 1, hour), production: kwh),
     ];
+
+Map<int, double?> _allHours(double? value) => {for (var h = 0; h < 24; h++) h: value};
 
 void main() {
   group('EnergySlot', () {
@@ -56,123 +50,162 @@ void main() {
     });
   });
 
-  group('mergeDay', () {
+  group('PeriodEnergy', () {
     test('takes production from SolarEdge and the rest from FoxESS', () {
-      final merged = mergeDay(_day, _production({for (var h = 0; h < 24; h++) h: 1.0}), _report());
+      final energy = PeriodEnergy.merge(
+        _day,
+        solar: _production(_allHours(1)),
+        fox: foxReport(gridImport: 0.5),
+        now: _later,
+      );
 
-      expect(merged.slots, hasLength(24));
-      expect(merged.slots.first.production, 1);
-      expect(merged.slots.first.gridImport, 0.5);
-      expect(merged.slots.first.consumption, 1.5);
-      expect(merged.missingHours, isEmpty);
+      expect(energy.buckets, hasLength(24));
+      expect(energy.buckets.first.slot?.consumption, 1.5);
+      expect(energy.summary?.consumption, 36);
+      expect(energy.gaps, isEmpty);
     });
 
-    test('lists an hour as missing instead of counting it as zero', () {
-      final merged = mergeDay(
+    test('lists an hour as a gap instead of counting it as zero', () {
+      final energy = PeriodEnergy.merge(
         _day,
-        _production({for (var h = 0; h < 23; h++) h: h == 12 ? null : 0.0}),
-        _report(gridImport: [null, ...List.filled(23, 0.5)]),
+        solar: _production({..._allHours(0), 12: null}..remove(23)),
+        fox: foxReport(gridImport: 0.5, unknown: {0}),
+        now: _later,
       );
 
-      expect(merged.missingHours, [0, 12, 23]);
-      expect(merged.slots, hasLength(21));
+      expect(energy.gaps.map((g) => g.hour), [0, 12, 23]);
+      expect(energy.buckets.where((b) => b.slot != null), hasLength(21));
     });
 
-    test('adds up readings that fall in the same hour and ignores other days', () {
-      final merged = mergeDay(
+    test('ignores readings of other days', () {
+      final energy = PeriodEnergy.merge(
         _day,
-        [
-          ..._production({10: 1}),
-          ..._production({10: 2}),
-          SiteEnergyHour(start: DateTime(2026, 7, 2, 10), production: 50),
-        ],
-        _report(),
+        solar: [SiteEnergyReading(start: DateTime(2026, 7, 2, 10), production: 50)],
+        fox: null,
+        now: _later,
       );
 
-      expect(merged.slots.single.production, 3);
+      expect(energy.production, isNull);
     });
-  });
 
-  group('clock changes', () {
-    test('does not expect the hour that the spring change skips', () {
-      final day = DateTime(2027, 3, 28);
-      final hours = hoursOf(day);
-      final merged = mergeDay(
-        day,
-        [for (final h in hours) SiteEnergyHour(start: DateTime(2027, 3, 28, h), production: 1)],
-        _report(),
-      );
+    test('adds up a repeated hour, and treats it as a gap when one reading is missing', () {
+      PeriodEnergy merge(double? second) => PeriodEnergy.merge(
+            _day,
+            solar: [..._production(_allHours(1)), ..._production({2: second})],
+            fox: foxReport(),
+            now: _later,
+          );
 
-      expect(hours, hasLength(23));
-      expect(hours, isNot(contains(2)));
-      expect(merged.missingHours, isEmpty);
-    }, skip: DateTime(2027, 3, 28, 2).hour == 2 ? 'needs a European time zone' : false);
+      expect(merge(3).buckets[2].production, 4);
+      expect(merge(null).gaps.single.hour, 2);
+    });
 
-    test('treats a repeated hour as missing when one of its readings is missing', () {
-      final merged = mergeDay(
+    test('does not call the hours still to come, or not yet sent, a gap', () {
+      final energy = PeriodEnergy.merge(
         _day,
-        [
-          ..._production({for (var h = 0; h < 24; h++) h: 1.0}),
-          ..._production({2: null}),
-        ],
-        _report(),
+        solar: _production({for (var h = 0; h < 13; h++) h: 1}),
+        fox: foxReport(),
+        now: DateTime(2026, 7, 1, 14, 20),
       );
 
-      expect(merged.missingHours, [2]);
+      expect(energy.gaps, isEmpty);
+      expect(energy.knownUntil, DateTime(2026, 7, 1, 13));
+      expect(energy.summary?.production, 13);
+    });
+
+    test('a hole in the middle of an ongoing day is still a gap', () {
+      final energy = PeriodEnergy.merge(
+        _day,
+        solar: _production({for (var h = 0; h < 13; h++) h: h == 5 ? null : 1}),
+        fox: foxReport(),
+        now: DateTime(2026, 7, 1, 14, 20),
+      );
+
+      expect(energy.gaps.single.hour, 5);
+    });
+
+    test('keeps production when FoxESS is missing, without inventing consumption', () {
+      final energy =
+          PeriodEnergy.merge(_day, solar: _production(_allHours(1)), fox: null, now: _later);
+
+      expect(energy.production, 24);
+      expect(energy.summary, isNull);
+      expect(energy.gaps, isEmpty);
+    });
+
+    test('merges a month by day', () {
+      final month = Period.month(DateTime(2026, 7));
+      final energy = PeriodEnergy.merge(
+        month,
+        solar: [for (final d in month.buckets) SiteEnergyReading(start: d, production: 10)],
+        fox: foxReport(length: 31, gridImport: 1),
+        now: _later,
+      );
+
+      expect(energy.summary?.consumption, 31 * 11);
     });
   });
 
   group('EnergySummary', () {
-    test('totals a day and works out the two percentages', () {
-      final summary = EnergySummary.of([
-        _slot(production: 6, gridExport: 2, charge: 3),
-        _slot(hour: 21, gridImport: 1, discharge: 2),
-      ]);
+    final summary = EnergySummary.of([
+      _slot(production: 6, gridExport: 2, charge: 3),
+      _slot(gridImport: 1, discharge: 2),
+    ]);
 
+    test('totals a day and works out the two percentages', () {
       expect(summary.production, 6);
       expect(summary.consumption, 4);
-      expect(summary.selfConsumed, 4);
       expect(summary.selfConsumptionRatio, closeTo(4 / 6, 1e-9));
       expect(summary.selfSufficiencyRatio, closeTo(0.75, 1e-9));
     });
 
-    test('has no percentages when there is nothing to divide by', () {
-      final summary = EnergySummary.of(const []);
+    test('splits production and consumption into parts that add up', () {
+      expect(summary.usedDirectly, closeTo(1, 1e-9));
+      expect(summary.usedDirectly + summary.batteryCharge + summary.gridExport, closeTo(6, 1e-9));
+      expect(summary.usedDirectly + summary.batteryDischarge + summary.gridImport, closeTo(4, 1e-9));
+    });
 
-      expect(summary.selfConsumptionRatio, isNull);
-      expect(summary.selfSufficiencyRatio, isNull);
+    test('has no percentages when there is nothing to divide by', () {
+      final empty = EnergySummary.of(const []);
+
+      expect(empty.selfConsumptionRatio, isNull);
+      expect(empty.selfSufficiencyRatio, isNull);
     });
 
     test('keeps percentages between 0 and 1 when the meters disagree', () {
-      final summary = EnergySummary.of([_slot(production: 1, gridExport: 2, gridImport: 3)]);
+      final odd = EnergySummary.of([_slot(production: 1, gridExport: 2, gridImport: 3)]);
 
-      expect(summary.selfConsumptionRatio, 0);
-      expect(summary.selfSufficiencyRatio, inInclusiveRange(0, 1));
+      expect(odd.selfConsumptionRatio, 0);
+      expect(odd.selfSufficiencyRatio, inInclusiveRange(0, 1));
+      expect(odd.usedDirectly, 0);
     });
   });
 
   group('Savings', () {
-    const tariff = FlatTariff(importPrice: 0.30, exportPrice: 0.10);
+    const prices = EnergyPrices(buy: 0.30, sell: 0.10);
 
     test('splits savings between panels and battery', () {
-      final savings = Savings.of([
-        _slot(production: 6, gridExport: 2, charge: 3),
-        _slot(hour: 21, gridImport: 1, discharge: 2),
-      ], tariff);
+      final savings = Savings.of(
+        EnergySummary.of([
+          _slot(production: 6, gridExport: 2, charge: 3),
+          _slot(gridImport: 1, discharge: 2),
+        ]),
+        prices,
+      );
 
-      // Bought everything: 4 kWh. Panels only: export 5 kWh at noon, buy 3 in the evening.
+      // Without the plant: buy 4 kWh. In fact: buy 1 and sell 2.
       expect(savings.costWithoutPlant, closeTo(1.20, 1e-9));
-      expect(savings.costWithoutBattery, closeTo(0.90 - 0.50, 1e-9));
-      expect(savings.actualCost, closeTo(0.30 - 0.20, 1e-9));
-      expect(savings.fromPanels, closeTo(0.80, 1e-9));
-      expect(savings.fromBattery, closeTo(0.30, 1e-9));
+      expect(savings.actualCost, closeTo(0.10, 1e-9));
       expect(savings.total, closeTo(1.10, 1e-9));
+      // The battery avoided buying 2 kWh and gave up selling 3.
+      expect(savings.fromBattery, closeTo(0.30, 1e-9));
+      expect(savings.fromPanels, closeTo(0.80, 1e-9));
     });
 
-    test('shows a loss when the battery is charged from the grid for nothing', () {
-      final savings = Savings.of([_slot(gridImport: 2, charge: 2)], tariff);
+    test('shows a loss when the battery gives back too little', () {
+      final savings = Savings.of(EnergySummary.of([_slot(production: 5, charge: 5)]), prices);
 
-      expect(savings.fromBattery, closeTo(-0.60, 1e-9));
+      expect(savings.fromBattery, closeTo(-0.50, 1e-9));
     });
   });
 }

@@ -3,7 +3,20 @@
 An Android app that puts SolarEdge production and FoxESS battery data side by side, and
 works out real consumption, self-consumption and savings.
 
-**Status:** the data layer and the calculations are in place; the app screens are not.
+**Status:** the app is complete enough to try with its sample data. It has not read a real
+plant yet: run the probe below first.
+
+## Try the app
+
+```sh
+fvm flutter build apk --target-platform android-arm64
+```
+
+Copy `build/app/outputs/flutter-apk/app-release.apk` to the phone and open it. On the first
+start, enter the accounts or choose the sample data. Credentials are encrypted on the phone.
+
+The APK is signed with the debug key of the computer that builds it: an update must be built
+on the same computer, or the app has to be uninstalled first.
 
 ## Check the real data
 

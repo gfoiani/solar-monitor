@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import '../../energy/period.dart';
 import '../api_exception.dart';
 import '../http_guard.dart';
+import '../sources.dart';
 import 'fox_ess_models.dart';
 
 const _service = ApiService.foxEss;
@@ -41,16 +43,25 @@ final class FoxEssClient {
     return List.unmodifiable(_objects(data).map(FoxDevice.fromJson).nonNulls);
   }
 
-  Future<FoxDayReport> dayReport(String serial, DateTime day) async {
+  Future<FoxReport> report(String serial, Period period) async {
     final result = await _query('/op/v0/device/report/query', {
       'sn': serial,
-      'year': day.year,
-      'month': day.month,
-      'day': day.day,
-      'dimension': 'day',
-      'variables': FoxDayReport.variables,
+      'year': period.start.year,
+      if (period.kind != PeriodKind.year) 'month': period.start.month,
+      if (period.kind == PeriodKind.day) 'day': period.start.day,
+      'dimension': period.kind.name,
+      'variables': FoxReport.variables,
     });
-    return FoxDayReport.fromJson(_objects(result));
+    return FoxReport.fromSeries(_objects(result), length: period.length);
+  }
+
+  Future<FoxLive> live(String serial) async {
+    final result = await _query('/op/v1/device/real/query', {
+      'sns': [serial],
+      'variables': FoxLive.variables,
+    });
+    final device = _objects(result).firstOrNull;
+    return FoxLive.fromSeries(_objects(device?['datas'] ?? const <Object>[]), time: device?['time']);
   }
 
   /// Every reading of [variable] during [day], in the unit FoxESS uses (kW for power).
@@ -115,9 +126,25 @@ final class FoxEssClient {
       : throw const ResponseApiException(_service, 'risposta non riconosciuta.');
 
   /// Printable ASCII only: for anything else `dart:io` throws an error that quotes the key.
+  static bool isValidKey(String apiKey) => RegExp(r'^[\x21-\x7E]+$').hasMatch(apiKey);
+
   static String _checkedKey(String apiKey) {
     final key = apiKey.trim();
-    if (RegExp(r'^[\x21-\x7E]+$').hasMatch(key)) return key;
+    if (isValidKey(key)) return key;
     throw ArgumentError('The FoxESS API key is empty or malformed.');
   }
+}
+
+/// One inverter of a [FoxEssClient].
+final class FoxEssDevice implements BatterySource {
+  const FoxEssDevice(this._client, this._serial);
+
+  final FoxEssClient _client;
+  final String _serial;
+
+  @override
+  Future<FoxReport> report(Period period) => _client.report(_serial, period);
+
+  @override
+  Future<FoxLive> live() => _client.live(_serial);
 }

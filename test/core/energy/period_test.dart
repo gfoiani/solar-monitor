@@ -1,0 +1,55 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:solar_monitor/core/energy/period.dart';
+
+void main() {
+  test('starts at the beginning of the day, month or year', () {
+    final moment = DateTime(2026, 7, 15, 13, 40);
+
+    expect(Period.day(moment).start, DateTime(2026, 7, 15));
+    expect(Period.month(moment).start, DateTime(2026, 7));
+    expect(Period.year(moment).start, DateTime(2026));
+  });
+
+  test('moves across month and year ends', () {
+    expect(Period.day(DateTime(2026, 12, 31)).next, Period.day(DateTime(2027)));
+    expect(Period.month(DateTime(2026)).previous, Period.month(DateTime(2025, 12)));
+    expect(Period.year(DateTime(2026)).next.start, DateTime(2027));
+  });
+
+  test('has one bucket per hour, day or month', () {
+    expect(Period.day(DateTime(2026, 7)).buckets, hasLength(24));
+    expect(Period.month(DateTime(2028, 2)).buckets, hasLength(29));
+    expect(Period.year(DateTime(2026)).buckets.last, DateTime(2026, 12));
+  });
+
+  test('skips the hour that the spring change removes', () {
+    final hours = Period.day(DateTime(2027, 3, 28)).buckets.map((b) => b.hour);
+
+    expect(hours, hasLength(23));
+    expect(hours, isNot(contains(2)));
+  }, skip: DateTime(2027, 3, 28, 2).hour == 2 ? 'needs a European time zone' : false);
+
+  test('knows whether it is going on, over or still to come', () {
+    final month = Period.month(DateTime(2026, 7));
+
+    expect(month.isOngoing(DateTime(2026, 7, 31, 23, 59)), isTrue);
+    expect(month.isOngoing(DateTime(2026, 8)), isFalse);
+    expect(month.next.isFuture(DateTime(2026, 7, 31)), isTrue);
+  });
+
+  test('finds the bucket of a moment', () {
+    final moment = DateTime(2026, 7, 15, 13, 40);
+
+    expect(Period.day(moment).bucketOf(moment), DateTime(2026, 7, 15, 13));
+    expect(Period.month(moment).bucketOf(moment), DateTime(2026, 7, 15));
+    expect(Period.year(moment).bucketOf(moment), DateTime(2026, 7));
+  });
+
+  test('equal periods share one key and day, month and year differ', () {
+    expect(Period.day(DateTime(2026, 1, 1, 5)), Period.day(DateTime(2026)));
+    expect(
+      {Period.day(DateTime(2026)).key, Period.month(DateTime(2026)).key, Period.year(DateTime(2026)).key},
+      hasLength(3),
+    );
+  });
+}

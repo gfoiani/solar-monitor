@@ -1,15 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solar_monitor/core/api/fox_ess/fox_ess_models.dart';
-import 'package:solar_monitor/core/api/solar_edge/site_energy_hour.dart';
+import 'package:solar_monitor/core/api/solar_edge/site_energy_reading.dart';
 import 'package:solar_monitor/core/diagnostics/probe_report.dart';
 
 final _day = DateTime(2026, 12, 31);
 
 final _solar = [
-  for (var h = 0; h < 24; h++) SiteEnergyHour(start: DateTime(2026, 12, 31, h), production: h == 12 ? 2 : 0),
+  for (var h = 0; h < 24; h++) SiteEnergyReading(start: DateTime(2026, 12, 31, h), production: h == 12 ? 2 : 0),
 ];
 
-FoxDayReport _fox({double charge = 0}) => FoxDayReport(
+FoxReport _fox({double charge = 0}) => FoxReport(
       gridImport: [8.9, ...List.filled(23, 0)],
       gridExport: List.filled(24, 0),
       batteryCharge: [charge, ...List.filled(23, 0)],
@@ -68,7 +68,7 @@ void main() {
       final text = buildProbeReport(
         day: _day,
         solar: _solar.sublist(0, 20),
-        fox: FoxDayReport(
+        fox: FoxReport(
           gridImport: [null, ...List.filled(23, 0.1)],
           gridExport: List.filled(24, 0),
           batteryCharge: [0, ...List.filled(23, null)],
@@ -82,7 +82,6 @@ void main() {
       expect(text, contains('Produzione SolarEdge: 2,00 kWh (parziale)'));
       expect(text, contains('Prelievo dalla rete: 2,30 kWh (parziale)'));
       expect(text, contains('Consumo secondo FoxESS: 2,40 kWh\n'));
-      expect(text, contains(RegExp(r'Autoconsumo: .*\(parziale\)')));
       expect(text, isNot(contains('La batteria non ha lavorato')), reason: 'one known hour proves nothing');
     });
 
@@ -90,12 +89,13 @@ void main() {
       final text = buildProbeReport(day: _day, solar: _solar.sublist(0, 20), fox: _fox(), secondMeter: null);
 
       expect(text, contains('Ore senza dati: 20, 21, 22, 23'));
+      expect(text, contains('Autoconsumo: 100% (parziale)'));
     });
 
     test('shows missing values as n.d. rather than zero', () {
       final text = buildProbeReport(
         day: _day,
-        solar: [SiteEnergyHour(start: DateTime(2026, 12, 31, 12))],
+        solar: [SiteEnergyReading(start: DateTime(2026, 12, 31, 12))],
         fox: null,
         secondMeter: null,
       );

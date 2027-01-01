@@ -1,0 +1,36 @@
+import '../api/api_exception.dart';
+import '../api/fox_ess/fox_ess_models.dart';
+import '../api/solar_edge/site_energy_reading.dart';
+import '../energy/period.dart';
+
+/// What one service gave. With an [error], [value] is the last saved one, if any. With
+/// neither, the service is not set up.
+final class SourceReading<T extends Object> {
+  const SourceReading({this.value, this.savedAt, this.error});
+
+  final T? value;
+
+  /// When the value was true, as far as it is known.
+  final DateTime? savedAt;
+  final ApiException? error;
+}
+
+final class PeriodReading {
+  const PeriodReading({required this.solar, required this.fox});
+
+  final SourceReading<List<SiteEnergyReading>> solar;
+  final SourceReading<FoxReport> fox;
+}
+
+final class LiveReading {
+  const LiveReading({required this.solar, required this.fox});
+
+  /// Production in kW.
+  final SourceReading<double> solar;
+  final SourceReading<FoxLive> fox;
+}
+
+abstract interface class PlantRepository {
+  Future<PeriodReading> period(Period period);
+  Future<LiveReading> live();
+}

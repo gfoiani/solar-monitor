@@ -1,0 +1,118 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/energy/period.dart';
+import '../../providers.dart';
+import '../history/history_tab.dart';
+import '../savings/savings_tab.dart';
+import '../settings/settings_screen.dart';
+import '../setup/setup_screen.dart';
+import '../today/today_tab.dart';
+
+enum _Tab {
+  today('Oggi', Icons.wb_sunny_outlined),
+  history('Storico', Icons.bar_chart),
+  savings('Risparmio', Icons.savings_outlined);
+
+  const _Tab(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+class HomeScreen extends ConsumerStatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  _Tab _tab = _Tab.today;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // What was "now" when the phone went in the pocket is not any more.
+    _lifecycle = AppLifecycleListener(
+      onShow: () {
+        ref.invalidate(liveProvider);
+        ref.invalidate(periodProvider(Period.day(ref.read(clockProvider)())));
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _open(Widget screen) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  @override
+  Widget build(BuildContext context) {
+    final isDemo = ref.watch(settingsProvider.select((s) => s.value?.isDemo ?? false));
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Solar Monitor'),
+        actions: [
+          IconButton(
+            tooltip: 'Impostazioni',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => _open(const SettingsScreen()),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (isDemo) _DemoBanner(onConnect: () => _open(const SetupScreen())),
+          Expanded(
+            child: switch (_tab) {
+              _Tab.today => const TodayTab(),
+              _Tab.history => const HistoryTab(),
+              _Tab.savings => const SavingsTab(),
+            },
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab.index,
+        onDestinationSelected: (index) => setState(() => _tab = _Tab.values[index]),
+        destinations: [
+          for (final tab in _Tab.values) NavigationDestination(icon: Icon(tab.icon), label: tab.label),
+        ],
+      ),
+    );
+  }
+}
+
+class _DemoBanner extends StatelessWidget {
+  const _DemoBanner({required this.onConnect});
+
+  final VoidCallback onConnect;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: scheme.tertiaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Dati di esempio, non del tuo impianto',
+                style: TextStyle(color: scheme.onTertiaryContainer, fontWeight: FontWeight.w600),
+              ),
+            ),
+            TextButton(onPressed: onConnect, child: const Text('Collega')),
+          ],
+        ),
+      ),
+    );
+  }
+}

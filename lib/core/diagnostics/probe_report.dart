@@ -1,7 +1,7 @@
 import '../api/fox_ess/fox_ess_models.dart';
-import '../api/solar_edge/site_energy_hour.dart';
-import '../energy/day_merge.dart';
-import '../energy/energy_summary.dart';
+import '../api/solar_edge/site_energy_reading.dart';
+import '../energy/period.dart';
+import '../energy/period_energy.dart';
 
 // Below these values a reading is meter noise.
 const _noisePowerKw = 0.05;
@@ -22,23 +22,22 @@ SecondMeter diagnoseSecondMeter(List<double> samples, {required double? solarPro
 /// reading, was not available.
 String buildProbeReport({
   required DateTime day,
-  required List<SiteEnergyHour>? solar,
-  required FoxDayReport? fox,
+  required List<SiteEnergyReading>? solar,
+  required FoxReport? fox,
   required List<double>? secondMeter,
 }) {
-  final hours = hoursOf(day);
-  final production = _Total.of(hours.map((h) => readingAt(day, h, solar ?? const [], (r) => r.production)));
+  final period = Period.day(day);
+  _Total solarTotal(double? Function(SiteEnergyReading) value) =>
+      _Total.of(period.buckets.map((b) => sumAt(period, b, solar ?? const [], value)));
+  final production = solarTotal((r) => r.production);
   return [
     'Giorno ${_two(day.day)}/${_two(day.month)}/${day.year}',
     '',
-    if (solar == null) 'SolarEdge: nessun dato' else ..._solarLines(
-        production,
-        _Total.of(hours.map((h) => readingAt(day, h, solar, (r) => r.consumption))),
-      ),
+    if (solar == null) 'SolarEdge: nessun dato' else ..._solarLines(production, solarTotal((r) => r.consumption)),
     '',
-    if (fox == null) 'FoxESS: nessun dato' else ..._foxLines(fox, hours),
+    if (fox == null) 'FoxESS: nessun dato' else ..._foxLines(fox, period),
     if (secondMeter != null) _secondMeterLine(diagnoseSecondMeter(secondMeter, solarProduction: production.kwh)),
-    if (solar != null && fox != null) ...['', ..._mergedLines(mergeDay(day, solar, fox))],
+    if (solar != null && fox != null) ...['', ..._mergedLines(PeriodEnergy.merge(period, solar: solar, fox: fox, now: period.end))],
   ].join('\n');
 }
 
@@ -47,8 +46,8 @@ List<String> _solarLines(_Total production, _Total consumption) => [
       if (consumption.kwh != null) 'Consumo secondo SolarEdge: $consumption',
     ];
 
-List<String> _foxLines(FoxDayReport fox, List<int> hours) {
-  _Total total(List<double?> values) => _Total.of(hours.map((h) => values[h]));
+List<String> _foxLines(FoxReport fox, Period period) {
+  _Total total(List<double?> values) => _Total.of(period.buckets.map((b) => values[period.indexOf(b)]));
 
   final charge = total(fox.batteryCharge);
   final discharge = total(fox.batteryDischarge);
@@ -73,18 +72,16 @@ String _secondMeterLine(SecondMeter state) => switch (state) {
       SecondMeter.unknown => 'Secondo sensore (CT2): non valutabile, servono letture in un giorno con produzione.',
     };
 
-List<String> _mergedLines(MergedDay merged) {
-  final summary = EnergySummary.of(merged.slots);
-  final isPartial = merged.missingHours.isNotEmpty;
-  final note = isPartial ? _partialNote : '';
-  final consumption = merged.slots.isEmpty ? null : summary.consumption;
+List<String> _mergedLines(PeriodEnergy energy) {
+  final summary = energy.summary;
+  final note = energy.gaps.isEmpty || summary == null ? '' : _partialNote;
+  final imbalance = summary?.imbalance ?? 0;
   return [
-    'Consumo ricalcolato: ${_kwh(consumption)}$note',
-    'Autoconsumo: ${_percent(summary.selfConsumptionRatio)}$note',
-    'Autosufficienza: ${_percent(summary.selfSufficiencyRatio)}$note',
-    if (isPartial) 'Ore senza dati: ${merged.missingHours.join(', ')}',
-    if (summary.imbalance > _noiseEnergyKwh)
-      'ATTENZIONE: i due sistemi non concordano per ${_kwh(summary.imbalance)}.',
+    'Consumo ricalcolato: ${_kwh(summary?.consumption)}$note',
+    'Autoconsumo: ${_percent(summary?.selfConsumptionRatio)}$note',
+    'Autosufficienza: ${_percent(summary?.selfSufficiencyRatio)}$note',
+    if (energy.gaps.isNotEmpty) 'Ore senza dati: ${energy.gaps.map((g) => g.hour).join(', ')}',
+    if (imbalance > _noiseEnergyKwh) 'ATTENZIONE: i due sistemi non concordano per ${_kwh(imbalance)}.',
   ];
 }
 

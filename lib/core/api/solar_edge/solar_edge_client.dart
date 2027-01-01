@@ -1,12 +1,18 @@
 import 'package:http/http.dart' as http;
 
+import '../../energy/period.dart';
 import '../api_exception.dart';
 import '../http_guard.dart';
-import 'site_energy_hour.dart';
+import '../sources.dart';
+import 'site_energy_reading.dart';
 import 'solar_edge_login.dart';
 
 const _service = ApiService.solarEdge;
 const _sessionLifetime = Duration(hours: 1);
+
+// How long to leave alone a login or a page that failed in a way time rarely fixes.
+const _pauseAfterFailure = Duration(minutes: 30);
+const _denied = AuthApiException(_service, 'l\'account non può leggere questo impianto.');
 const _measurementTypes = [
   'production',
   'consumption',
@@ -17,7 +23,7 @@ const _measurementTypes = [
 ];
 
 /// Reads a plant from the SolarEdge monitoring website, signing in when needed.
-final class SolarEdgeClient {
+final class SolarEdgeClient implements SolarSource {
   SolarEdgeClient({
     required String email,
     required String password,
@@ -36,38 +42,66 @@ final class SolarEdgeClient {
 
   SolarEdgeSession? _session;
   Future<SolarEdgeSession>? _pendingLogin;
+  AuthApiException? _rejection;
+  ({ApiException error, DateTime until})? _loginPause;
+  final Map<String, DateTime> _deniedUntil = {};
 
-  /// Energy of [day], hour by hour. Without a SolarEdge meter only production is known.
-  Future<List<SiteEnergyHour>> hourlyEnergy(DateTime day) async {
-    final date = _isoDate(day);
-    final json = await _get('/services/dashboard/power/sites/$_siteId', {
-      'chart-time-unit': 'hours',
-      'start-date': date,
-      'end-date': date,
+  /// Energy of [period], step by step. Without a SolarEdge meter only production is known.
+  @override
+  Future<List<SiteEnergyReading>> energy(Period period) async {
+    final (endpoint, unit) = switch (period.kind) {
+      PeriodKind.day => ('power', 'hours'),
+      PeriodKind.month => ('energy', 'days'),
+      PeriodKind.year => ('energy', 'months'),
+    };
+    final now = _now();
+    final lastDay = DateTime(period.end.year, period.end.month, period.end.day - 1);
+    final json = await _get('/services/dashboard/$endpoint/sites/$_siteId', {
+      'chart-time-unit': unit,
+      'start-date': _isoDate(period.start),
+      'end-date': _isoDate(period.isOngoing(now) ? now : lastDay),
       'measurement-types': _measurementTypes,
     });
-    final measurements = json['measurements'];
-    if (measurements is! List) {
-      throw const ResponseApiException(_service, 'risposta non riconosciuta.');
-    }
+    // The energy endpoint nests the same list under "chart".
+    final measurements = switch (json) {
+      {'measurements': final List<dynamic> list} => list,
+      {'chart': {'measurements': final List<dynamic> list}} => list,
+      _ => throw const ResponseApiException(_service, 'risposta non riconosciuta.'),
+    };
     return List.unmodifiable(
-      measurements.whereType<Map<String, dynamic>>().map(SiteEnergyHour.fromPowerJson).nonNulls,
+      measurements.whereType<Map<String, dynamic>>().map(SiteEnergyReading.fromMeasurement).nonNulls,
     );
   }
 
+  @override
+  Future<double?> livePower() async {
+    final json = await _get('/services/dashboard/live-power/sites/$_siteId', const {});
+    return switch (json['currentAcPower']) {
+      final num watts => watts / 1000,
+      _ => null,
+    };
+  }
+
   Future<Map<String, dynamic>> _get(String path, Map<String, Object> query) async {
+    if (_deniedUntil[path]?.isAfter(_now()) ?? false) throw _denied;
+
     final url = Uri.https(monitoringHost, path, query);
     final session = await _ensureSession();
     final first = await _send(url, session);
-    final isRejected = first.statusCode == 401 || first.statusCode == 403;
-    if (isRejected && identical(_session, session)) _session = null;
+    if (!_isRejected(first)) return _read(first);
 
-    final response = isRejected ? await _send(url, await _ensureSession()) : first;
-    checkStatus(
-      _service,
-      response,
-      onDenied: const AuthApiException(_service, 'l\'account non può leggere questo impianto.'),
-    );
+    // The session may have expired early. If a new one is refused too, the page itself is
+    // off limits, and asking again would mean one more login each time.
+    if (identical(_session, session)) _session = null;
+    final second = await _send(url, await _ensureSession());
+    if (_isRejected(second)) _deniedUntil[path] = _now().add(_pauseAfterFailure);
+    return _read(second);
+  }
+
+  static bool _isRejected(http.Response response) => response.statusCode == 401 || response.statusCode == 403;
+
+  static Map<String, dynamic> _read(http.Response response) {
+    checkStatus(_service, response, onDenied: _denied);
     return decodeObject(_service, response);
   }
 
@@ -81,24 +115,37 @@ final class SolarEdgeClient {
   }
 
   /// Parallel callers share one login.
-  Future<SolarEdgeSession> _ensureSession() {
+  ///
+  /// After a wrong password this client stays closed: trying again could lock the account.
+  /// After an unexpected answer it waits, since the password may have been sent. Without a
+  /// network it can try again at once.
+  Future<SolarEdgeSession> _ensureSession() async {
+    final now = _now();
     final current = _session;
-    if (current != null && _now().difference(current.startedAt) < _sessionLifetime) {
-      return Future.value(current);
-    }
-    return _pendingLogin ??= _signIn();
+    if (current != null && now.difference(current.startedAt) < _sessionLifetime) return current;
+    if (_rejection case final rejection?) throw rejection;
+    if (_loginPause case (:final error, :final until) when until.isAfter(now)) throw error;
+    return _pendingLogin ??= _signIn().whenComplete(() => _pendingLogin = null);
   }
 
   Future<SolarEdgeSession> _signIn() async {
     try {
       return _session = await _login.signIn(_now());
-    } finally {
-      _pendingLogin = null;
+    } on AuthApiException catch (e) {
+      _rejection = e;
+      rethrow;
+    } on NetworkApiException {
+      rethrow;
+    } on ApiException catch (e) {
+      _loginPause = (error: e, until: _now().add(_pauseAfterFailure));
+      rethrow;
     }
   }
 
+  static bool isValidSiteId(String siteId) => RegExp(r'^\d+$').hasMatch(siteId);
+
   static String _checkedSiteId(String siteId) {
-    if (RegExp(r'^\d+$').hasMatch(siteId)) return siteId;
+    if (isValidSiteId(siteId)) return siteId;
     throw ArgumentError('The SolarEdge site id must be a number.');
   }
 

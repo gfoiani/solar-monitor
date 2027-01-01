@@ -1,12 +1,11 @@
 import 'dart:math';
 
-/// The energy flows of one hour, in kWh. Exists only when every flow is known.
+/// The energy flows of one hour, day or month, in kWh. Exists only when every flow is known.
 ///
 /// FoxESS may measure the battery on its direct-current side. If so, the conversion losses
 /// end up in [consumption].
 final class EnergySlot {
   const EnergySlot({
-    required this.start,
     required this.production,
     required this.gridImport,
     required this.gridExport,
@@ -14,7 +13,6 @@ final class EnergySlot {
     required this.batteryDischarge,
   });
 
-  final DateTime start;
   final double production;
   final double gridImport;
   final double gridExport;

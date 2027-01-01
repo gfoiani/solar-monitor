@@ -29,6 +29,7 @@ Everything goes through `fvm` (Flutter 3.50.4, see `.fvmrc`).
 fvm flutter analyze
 fvm flutter test --coverage              # keep line coverage at 80% or more
 fvm dart run tool/probe.dart 2026-12-31  # reads the real plant, needs .env
+fvm flutter build apk --target-platform android-arm64
 ```
 
 ## Architecture
@@ -37,7 +38,12 @@ fvm dart run tool/probe.dart 2026-12-31  # reads the real plant, needs .env
 |---|---|---|
 | `lib/core/api` | HTTP clients for SolarEdge and FoxESS | Compute energy or savings |
 | `lib/core/energy` | Merging, energy balance, savings: pure functions | Do I/O |
+| `lib/core/data` | Settings, saved readings, sample plant | Know about screens |
 | `lib/core/diagnostics` | What the probe says about the plant | Do I/O |
+| `lib/storage` | Encrypted store (credentials) and plain store (readings) | Mix the two |
+| `lib/providers.dart`, `lib/account_actions.dart` | Riverpod wiring; changes that span settings, sessions and cache | Hold UI |
+| `lib/features` | One folder per screen | Call the clouds directly |
+| `lib/shared` | Formatting, charts and cards used by several screens | Depend on a feature |
 | `tool/` | Command-line entry points | Hold logic that `lib/` could test |
 
 `lib/core` must not import Flutter, because `tool/probe.dart` runs on plain Dart.
@@ -52,6 +58,10 @@ fvm dart run tool/probe.dart 2026-12-31  # reads the real plant, needs .env
   `set` or `enable` endpoint.
 - **Credentials** go only to their own service, over HTTPS. Never log them, put them in
   an error message, or commit them. `.env` is for the probe and is ignored by git.
+- **Never repeat a login by itself.** Automatic retries are off in Riverpod, and the
+  SolarEdge client pauses after an unexpected answer: repeated attempts can lock the account.
+- **Sample data are always labelled** on screen, and never mixed with real ones.
+- UI imports `package:material_ui/material_ui.dart`, not `flutter/material.dart`.
 - **The SolarEdge login is not an official API.** It mirrors what the website does, after
   [solaredge-web](https://github.com/Solarlibs/solaredge-web) (Apache-2.0). Expect it to
   break, and fail with a clear message when it does.
@@ -59,4 +69,15 @@ fvm dart run tool/probe.dart 2026-12-31  # reads the real plant, needs .env
   signature joins the parts with the literal characters `\r\n`, not a line break.
 - Immutable models, small files, tests first. Tests never touch the network.
 - Text shown to the user is in Italian; code, comments and docs are in English.
+- After a UI change, look at it on an emulator: tests do not notice an invisible bar.
 - Commit only when asked. Conventional Commits, no attribution trailer.
+
+## Still to check against the real plant
+
+Written from third-party sources, never run on real accounts:
+
+- SolarEdge login, and the month, year and live-power endpoints.
+- SolarEdge at night: if it sends `null` instead of 0, night hours will count as missing.
+- SolarEdge in the current hour: if it averages only the minutes so far, today's production
+  is overstated until the hour ends.
+- FoxESS reports and live values for this inverter.

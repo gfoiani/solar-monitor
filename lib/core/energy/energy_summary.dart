@@ -39,6 +39,9 @@ final class EnergySummary {
   /// Production that stayed home, used at once or stored.
   double get selfConsumed => max(0, production - gridExport);
 
+  /// Production used at the moment it was made, without going through the battery.
+  double get usedDirectly => max(0, production - gridExport - batteryCharge);
+
   /// "Autoconsumo": the share of production that stayed home.
   double? get selfConsumptionRatio => production > 0 ? selfConsumed / production : null;
 

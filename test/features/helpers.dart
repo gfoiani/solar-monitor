@@ -1,0 +1,87 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:solar_monitor/app.dart';
+import 'package:solar_monitor/core/data/app_settings.dart';
+import 'package:solar_monitor/core/data/key_value_store.dart';
+import 'package:solar_monitor/core/data/plant_repository.dart';
+import 'package:solar_monitor/core/data/settings_store.dart';
+import 'package:solar_monitor/core/energy/period.dart';
+import 'package:solar_monitor/providers.dart';
+
+/// Wednesday 15 July 2026, 15:20.
+final testNow = DateTime(2026, 7, 15, 15, 20);
+
+const bothAccounts = AppSettings(
+  solarEdge: SolarEdgeAccount(email: 'me@example.com', password: 'secret', siteId: '12'),
+  foxEss: FoxEssAccount(apiKey: 'key', serial: 'SN1'),
+);
+
+class FakePlantRepository implements PlantRepository {
+  FakePlantRepository({required this.onPeriod, this.liveReading = _noLive});
+
+  static const _noLive = LiveReading(solar: SourceReading(), fox: SourceReading());
+
+  PeriodReading Function(Period period) onPeriod;
+  LiveReading liveReading;
+  final List<Period> asked = [];
+
+  @override
+  Future<PeriodReading> period(Period period) async {
+    asked.add(period);
+    return onPeriod(period);
+  }
+
+  @override
+  Future<LiveReading> live() async => liveReading;
+}
+
+/// A store that can be told to fail, as the Android Keystore sometimes does.
+class FailingStore extends InMemoryKeyValueStore {
+  bool failsToWrite = false;
+  bool failsToClear = false;
+
+  @override
+  Future<void> write(String key, String value) =>
+      failsToWrite ? throw const StorageException() : super.write(key, value);
+
+  @override
+  Future<void> clear() => failsToClear ? throw const StorageException() : super.clear();
+}
+
+/// Starts the whole app on in-memory storage. Returns the encrypted store's stand-in.
+Future<InMemoryKeyValueStore> pumpApp(
+  WidgetTester tester, {
+  AppSettings? settings,
+  PlantRepository? repository,
+  http.Client? client,
+  InMemoryKeyValueStore? secureStore,
+  KeyValueStore? cacheStore,
+  double textScale = 1,
+  Size size = const Size(400, 2400),
+}) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+  final store = secureStore ?? InMemoryKeyValueStore();
+  if (settings != null) await SettingsStore(store).save(settings);
+  final overrides = <Override>[
+    secureStoreProvider.overrideWithValue(store),
+    cacheStoreProvider.overrideWithValue(cacheStore ?? InMemoryKeyValueStore()),
+    clockProvider.overrideWithValue(() => testNow),
+    httpClientProvider.overrideWithValue(client ?? MockClient((_) async => http.Response('', 500))),
+    if (repository != null) repositoryProvider.overrideWithValue(repository),
+  ];
+  await tester.pumpWidget(
+    ProviderScope(retry: (_, _) => null, overrides: overrides, child: const SolarMonitorApp()),
+  );
+  await tester.pumpAndSettle();
+  return store;
+}

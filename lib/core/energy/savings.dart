@@ -1,65 +1,35 @@
-import 'dart:math';
+import 'energy_summary.dart';
 
-import 'energy_slot.dart';
+/// Average energy prices in euro per kWh, as read on the bill.
+final class EnergyPrices {
+  const EnergyPrices({required this.buy, required this.sell});
 
-/// Energy prices in euro per kWh.
-abstract interface class Tariff {
-  double importPriceAt(DateTime time);
-  double exportPriceAt(DateTime time);
+  final double buy;
+  final double sell;
 }
 
-final class FlatTariff implements Tariff {
-  const FlatTariff({required this.importPrice, required this.exportPrice});
-
-  final double importPrice;
-  final double exportPrice;
-
-  @override
-  double importPriceAt(DateTime time) => importPrice;
-
-  @override
-  double exportPriceAt(DateTime time) => exportPrice;
-}
-
-/// What the energy cost, against what it would have cost without the plant or without the
-/// battery. Energy only: fixed charges and the price of the plant are not included.
+/// What the energy cost, against what it would have cost without the plant.
 ///
-/// The battery share is a slightly low estimate: working by the hour assumes that
-/// production and use within the same hour always overlap.
+/// Energy only: fixed charges and the price of the plant are not included. The battery
+/// share assumes that the battery is charged with surplus production, which could have been
+/// sold, and that what it gives back would have been bought.
 final class Savings {
-  const Savings._({
-    required this.costWithoutPlant,
-    required this.costWithoutBattery,
-    required this.actualCost,
-  });
+  const Savings._({required this.costWithoutPlant, required this.actualCost, required this.fromBattery});
 
-  factory Savings.of(Iterable<EnergySlot> slots, Tariff tariff) {
-    double cost(double Function(EnergySlot) bought, double Function(EnergySlot) sold) => slots.fold(
-          0,
-          (sum, slot) =>
-              sum +
-              bought(slot) * tariff.importPriceAt(slot.start) -
-              sold(slot) * tariff.exportPriceAt(slot.start),
-        );
-
-    return Savings._(
-      costWithoutPlant: cost((s) => s.consumption, (_) => 0),
-      costWithoutBattery: cost(
-        (s) => max(0, s.consumption - s.production),
-        (s) => max(0, s.production - s.consumption),
-      ),
-      actualCost: cost((s) => s.gridImport, (s) => s.gridExport),
-    );
-  }
+  factory Savings.of(EnergySummary energy, EnergyPrices prices) => Savings._(
+        costWithoutPlant: energy.consumption * prices.buy,
+        actualCost: energy.gridImport * prices.buy - energy.gridExport * prices.sell,
+        fromBattery: energy.batteryDischarge * prices.buy - energy.batteryCharge * prices.sell,
+      );
 
   final double costWithoutPlant;
-  final double costWithoutBattery;
+
+  /// Negative when more was earned from selling than spent on buying.
   final double actualCost;
 
-  double get fromPanels => costWithoutPlant - costWithoutBattery;
-
   /// Negative when the battery cost more than it gave back.
-  double get fromBattery => costWithoutBattery - actualCost;
+  final double fromBattery;
 
   double get total => costWithoutPlant - actualCost;
+  double get fromPanels => total - fromBattery;
 }
