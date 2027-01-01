@@ -33,7 +33,8 @@ Nessuna delle due può dirti quanto consumi e quanto risparmi. Solar Monitor leg
 - **Oggi:** cosa succede in questo momento. Due icone colorate dicono se i pannelli producono e se la casa usa energia
   propria o della rete. Sotto trovi la potenza di pannelli, casa e rete e la carica della batteria.
 - **Storico:** produzione e consumo per giorno, settimana, mese e anno, con le quote di energia che vengono dal sole,
-  dalla batteria e dalla rete.
+  dalla batteria e dalla rete. Tocca una barra del grafico per leggerne i valori e ritoccala per tornare al grafico
+  intero; tocca il nome di una serie per nasconderla o mostrarla.
 - **Risparmio:** quanto hai risparmiato in un mese o in un anno, diviso tra pannelli e batteria. Ogni prezzo vale dal
   mese in cui parte: se la tariffa cambia, i mesi passati restano calcolati con quella vecchia.
 

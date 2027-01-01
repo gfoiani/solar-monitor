@@ -99,6 +99,7 @@ class _EnergyChartState extends ConsumerState<EnergyChart> {
         if (_hasConsumption) ...[
           Wrap(
             spacing: 8,
+            runSpacing: 4,
             children: [
               for (final series in ChartSeries.values)
                 _SeriesName(
@@ -127,6 +128,7 @@ class _EnergyChartState extends ConsumerState<EnergyChart> {
             ],
           ),
         ),
+        const SizedBox(height: 8),
         // The table under the chart carries the same numbers for screen readers.
         ExcludeSemantics(
           child: SizedBox(
