@@ -58,7 +58,7 @@ version=${full_version%+*}
 build=${full_version#*+}
 tag="v$version"
 
-[[ -f android/key.properties ]] || fail "android/key.properties is missing: see the README"
+[[ -f android/key.properties ]] || fail "android/key.properties is missing: see docs/DEVELOPMENT.md"
 if $publish; then check_publishable; fi
 
 fvm flutter analyze

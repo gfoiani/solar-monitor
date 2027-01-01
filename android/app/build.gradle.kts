@@ -6,7 +6,7 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// The private key that every version of the app must be signed with. Not in git: see the README.
+// The private key that every version of the app must be signed with. Not in git: see docs/DEVELOPMENT.md.
 val keyFile = rootProject.file("key.properties")
 val keyProperties = Properties().apply {
     if (keyFile.exists()) keyFile.inputStream().use { load(it) }

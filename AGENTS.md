@@ -74,7 +74,7 @@ fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phon
   first also covers everything before, the last has no end. Savings are worked out month by
   month or day by day, never on the total of a period with today's price.
 - **Release APKs are signed with the key in `android/key.properties`**, never with the debug
-  key: an app signed with another key cannot be updated. See the README.
+  key: an app signed with another key cannot be updated. See docs/DEVELOPMENT.md.
 - **A GitHub release always has both APKs, 32 and 64 bit.** Make it only with
   `tool/release.sh --publish`, never by hand, and only when asked.
 - **Sample data are always labelled** on screen, and never mixed with real ones.
@@ -86,7 +86,10 @@ fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phon
   signature joins the parts with the literal characters `\r\n`, not a line break.
 - **FoxESS has no weekly report**: a week is cut out of the months it touches.
 - Immutable models, small files, tests first. Tests never touch the network.
-- Text shown to the user is in Italian; code, comments and docs are in English.
+- Text shown to the user is in Italian, and so are the README and the release notes; code,
+  comments and the other docs are in English.
+- **The repository is public.** No credentials, serial numbers, Site IDs or personal details in
+  code, tests, docs, screenshots or commit messages. Screenshots use the sample data.
 - After a UI change, look at it on an emulator: tests do not notice an invisible bar.
 - Commit only when asked. Conventional Commits, no attribution trailer.
 

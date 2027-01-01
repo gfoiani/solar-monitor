@@ -1,73 +1,152 @@
 # Solar Monitor
 
-An Android app that puts SolarEdge production and FoxESS battery data side by side, and
-works out real consumption, self-consumption and savings.
+**Pannelli SolarEdge e batteria FoxESS in un'unica app Android.** Mostra quanta energia produci, quanta ne
+consumi davvero e quanto stai risparmiando, senza passare da un'app all'altra.
 
-**Status:** it reads a real plant, both on a phone and from the command line.
+*Android app that joins SolarEdge production with FoxESS battery and grid data. The app and this page are in
+Italian; build instructions are in [English](docs/DEVELOPMENT.md).*
 
-## Try the app
+**[Scarica l'ultima versione](https://github.com/gfoiani/solar-monitor/releases/latest)** · [Installazione](#installazione) ·
+[Quando serve](#quando-serve) · [Privacy](#privacy-e-sicurezza) · [Limiti](#limiti)
+
+| Oggi | Storico | Dove va l'energia | Risparmio |
+|---|---|---|---|
+| ![Scheda Oggi: pannelli in produzione, batteria al 100%, energia venduta alla rete](docs/images/oggi.png) | ![Scheda Storico: grafico di produzione e consumo del mese](docs/images/storico.png) | ![Quote di energia da sole, batteria e rete](docs/images/energia.png) | ![Scheda Risparmio: euro risparmiati nel mese](docs/images/risparmio.png) |
+
+*Le schermate usano i dati di esempio inclusi nell'app.*
+
+## Perché esiste
+
+Molti impianti nascono con i pannelli e un inverter SolarEdge, e ricevono dopo una batteria con inverter FoxESS.
+A quel punto ogni sistema vede solo una parte:
+
+- l'app **SolarEdge** conosce la produzione, ma non la batteria;
+- l'app **FoxESS** conosce batteria e rete, ma può segnare **produzione 0**, perché quei pannelli non sono suoi. Di
+  conseguenza anche il consumo che mostra è sbagliato.
+
+Nessuna delle due può dirti quanto consumi e quanto risparmi. Solar Monitor legge i dati da entrambe e rifà il conto:
+
+> consumo = produzione + energia comprata + batteria scaricata − energia venduta − batteria caricata
+
+## Cosa mostra
+
+- **Oggi:** cosa succede in questo momento. Due icone colorate dicono se i pannelli producono e se la casa usa energia
+  propria o della rete. Sotto trovi la potenza di pannelli, casa e rete e la carica della batteria.
+- **Storico:** produzione e consumo per giorno, settimana, mese e anno, con le quote di energia che vengono dal sole,
+  dalla batteria e dalla rete.
+- **Risparmio:** quanto hai risparmiato in un mese o in un anno, diviso tra pannelli e batteria. Ogni prezzo vale dal
+  mese in cui parte: se la tariffa cambia, i mesi passati restano calcolati con quella vecchia.
+
+Quando un dato manca, l'app lo dice invece di mostrare zero.
+
+## Quando serve
+
+| La tua situazione | Cosa ottieni |
+|---|---|
+| **Pannelli SolarEdge e batteria FoxESS aggiunta dopo** | Tutto: è il caso per cui l'app è nata |
+| **L'app FoxESS segna produzione 0** | La produzione vera, presa da SolarEdge, e il consumo ricalcolato |
+| **Vuoi sapere se la batteria conviene** | La sua parte di risparmio, separata da quella dei pannelli, mese per mese |
+| **Vuoi spostare i consumi nelle ore di sole** | In un'occhiata, se conviene accendere la lavatrice adesso |
+| **Hai cambiato contratto della luce** | Il risparmio calcolato con il prezzo giusto per ogni periodo |
+| **Carichi la batteria dalla rete** | Quell'energia conta come comprata, non come autoprodotta |
+| **Sospetti un sensore montato male** | Un avviso quando i due sistemi non concordano |
+| **Segui l'impianto di un genitore** | Un'app con testi grandi e frasi semplici, da installare sul suo telefono |
+| **Vuoi solo dare un'occhiata** | I dati di esempio, senza inserire nessun account |
+
+Puoi collegare anche un solo servizio, ma con meno informazioni:
+
+| Collegato | Vedi | Non vedi |
+|---|---|---|
+| **Solo SolarEdge** | Produzione, attuale e passata | Consumo, batteria, rete, risparmio |
+| **Solo FoxESS** | Batteria e rete in questo momento | Produzione, consumo, storico, risparmio |
+
+### Quando non fa per te
+
+- **Hai solo apparecchi FoxESS, pannelli compresi:** l'app prende la produzione soltanto da SolarEdge.
+- **Hai altre marche** di inverter o di batteria.
+- **Vuoi comandare l'impianto**, per esempio decidere quando caricare la batteria: l'app legge e basta.
+- **Hai un iPhone.**
+- **Ti servono numeri ufficiali** per bollette o pratiche: i risultati sono stime.
+
+## Installazione
+
+Serve un telefono con **Android 7.0 o successivo**.
+
+1. Dal telefono apri la [pagina dell'ultima versione](https://github.com/gfoiani/solar-monitor/releases/latest).
+2. Scarica il file che finisce con **`64bit.apk`**. Se non si installa, usa quello che finisce con `32bit.apk`, per i
+   telefoni più vecchi.
+3. Apri il file. L'app non viene dal Play Store, quindi Android chiede di autorizzare il browser a installare app.
+4. Apri Solar Monitor e collega gli account, oppure scegli i dati di esempio.
+
+Gli aggiornamenti non sono automatici. Scarica la nuova versione e installala sopra: account e prezzi restano.
+
+<details>
+<summary>Controllare che il file sia autentico</summary>
+
+Tutte le versioni pubblicate qui sono firmate con lo stesso certificato. Con gli strumenti di Android:
 
 ```sh
-fvm flutter build apk --target-platform android-arm,android-arm64
+apksigner verify --print-certs solar-monitor-*.apk
 ```
 
-It runs on Android 7.0 or later. Keep both platforms: without `android-arm` the APK still
-installs on an older 32-bit phone, but the app closes as soon as it is opened.
+L'impronta SHA-256 deve essere:
 
-Copy `build/app/outputs/flutter-apk/app-release.apk` to the phone and open it. On the first
-start, enter the accounts or choose the sample data. Credentials are encrypted on the phone.
-
-## Publish a release
-
-Every release carries two APKs: 64 bit for nearly all phones, 32 bit for the older ones.
-
-1. Raise `version` in `pubspec.yaml`, both the name and the number after `+`. Commit and push.
-2. Write what changed, in Italian, in a Markdown file outside the repository.
-3. Publish:
-
-   ```sh
-   tool/release.sh --publish /path/to/notes.md
-   ```
-
-The script runs the tests, builds both APKs, checks their signature, processor and version,
-then creates the tag and the GitHub release. Without `--publish` it stops before that and
-leaves the files in `build/release`.
-
-## The signing key
-
-Android installs an update only if it is signed with the same key as the app it replaces.
-The release build reads the key from `android/key.properties`, which git ignores:
-
-```properties
-storeFile=/absolute/path/to/solar-monitor-release.jks
-storePassword=...
-keyAlias=solar-monitor
-keyPassword=...
+```
+270216dec6a9f17220bb00eb959f7a743d1a88c7eea5c2037d1a70c81a47c3e1
 ```
 
-**Keep a private copy of both files away from this computer.** Without them the app can only
-be uninstalled and installed again, and its accounts and prices entered again. Without
-`key.properties` the APK comes out unsigned, and phones refuse it.
+</details>
 
-## Check the real data
+## Cosa ti serve
 
-1. Fill in `.env` (copy `.env.example` if it is missing). Git ignores it.
-2. Run the probe for a past day:
+Sotto ogni campo l'app spiega dove trovare il dato.
 
-   ```sh
-   fvm dart run tool/probe.dart 2026-12-31
-   ```
-
-It works with only one of the two services configured, and never prints credentials.
-
-| Variable | Where to find it |
+| Dato | Dove trovarlo |
 |---|---|
-| `SOLAREDGE_EMAIL`, `SOLAREDGE_PASSWORD` | The mySolarEdge login |
-| `SOLAREDGE_SITE_ID` | The number in the monitoring.solaredge.com address after login |
-| `FOXESS_API_KEY` | developer-eu.foxesscloud.com/apiKeys, **Generate API Key** |
-| `FOXESS_DEVICE_SN` | Optional: needed only with more than one inverter |
+| **Email e password SolarEdge** | Sono quelle dell'app mySolarEdge |
+| **Site ID SolarEdge** | Entra in [monitoring.solaredge.com](https://monitoring.solaredge.com): è il numero dopo `/site/` nell'indirizzo |
+| **Chiave API FoxESS** | Entra in [developer-eu.foxesscloud.com/apiKeys](https://developer-eu.foxesscloud.com/apiKeys) e premi **Generate API Key** |
+| **Quanto paghi l'energia** | In bolletta, nello «Scontrino dell'energia»: il prezzo medio della «Quota consumi» |
+| **Quanto ti pagano quella venduta** | I pagamenti di un anno, di solito del GSE, divisi per i kWh venduti in quell'anno |
 
-## Credits
+I prezzi servono solo per il risparmio: puoi inserirli anche dopo.
 
-The SolarEdge login flow follows [solaredge-web](https://github.com/Solarlibs/solaredge-web)
-(Apache-2.0).
+## Privacy e sicurezza
+
+- **Nessun server di mezzo.** Il telefono parla direttamente con SolarEdge e FoxESS. L'app non contiene pubblicità né
+  strumenti di tracciamento, e chiede ad Android solo l'accesso a internet.
+- **Le credenziali restano sul telefono**, cifrate, e ognuna viene inviata solo al suo servizio.
+- **Sola lettura.** La chiave FoxESS permetterebbe anche di cambiare le impostazioni dell'inverter: l'app non usa mai
+  quelle funzioni. Trattala comunque come una password.
+- **Una password rifiutata non viene riprovata da sola**, per non rischiare il blocco dell'account.
+- Puoi scollegare un servizio o cancellare tutto da **Impostazioni**.
+
+## Limiti
+
+- **L'accesso a SolarEdge non è ufficiale.** L'app entra come fa il sito web: se SolarEdge lo cambia, la produzione può
+  smettere di arrivare finché non esce un aggiornamento. Se il tuo account chiede un codice di verifica all'accesso,
+  l'app non riesce a entrare.
+- **Provata su un solo impianto reale**, in Italia. Su impianti diversi alcuni valori potrebbero essere letti male:
+  all'inizio confrontali con le app originali.
+- **Un impianto SolarEdge e un inverter FoxESS alla volta.** Se ne hai di più, l'app chiede quale inverter usare.
+- **Pensata per l'Italia:** testi in italiano, prezzi in euro e ore di buio calcolate per le nostre latitudini.
+- **I valori «in questo momento» sono indicativi**, perché i due servizi si aggiornano in momenti diversi.
+- **Il risparmio è una stima sulla sola energia:** non comprende le quote fisse della bolletta né il costo
+  dell'impianto.
+
+## Problemi e suggerimenti
+
+Apri una [segnalazione](https://github.com/gfoiani/solar-monitor/issues) indicando la versione dell'app, il modello del
+telefono e cosa vedi. Le segnalazioni sono pubbliche: **non scrivere mai password, chiavi API o Site ID**, e coprili
+nelle schermate.
+
+## Per chi sviluppa
+
+L'app è scritta in Flutter. Compilazione, test, controllo dei dati reali e pubblicazione sono spiegati in
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md); le regole del progetto sono in [AGENTS.md](AGENTS.md).
+
+## Crediti e note
+
+- L'accesso a SolarEdge segue il lavoro di [solaredge-web](https://github.com/Solarlibs/solaredge-web) (Apache-2.0).
+- Progetto indipendente, **non affiliato a SolarEdge né a FoxESS**. I marchi appartengono ai rispettivi proprietari.
+- L'app è gratuita e fornita così com'è, senza garanzie.
