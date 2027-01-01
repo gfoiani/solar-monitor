@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:solar_monitor/l10n/app_localizations.dart';
 import 'package:solar_monitor/shared/share_bar.dart';
 
 const _sun = Color(0xFF010101);
@@ -17,8 +18,11 @@ Finder _segment(Color color) => find.byWidgetPredicate(
 void main() {
   testWidgets('segments are visible and as wide as their share', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
+      MaterialApp(
+        locale: const Locale('it'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        home: const Scaffold(
           body: ShareBar(
             parts: [
               SharePart(label: 'Sole', kwh: 3, color: _sun),

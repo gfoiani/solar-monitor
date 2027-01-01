@@ -87,7 +87,7 @@ void main() {
         client: MockClient(server.handle),
         rejectionMemory: RejectedLoginStore(store, _account),
       ).energy(day),
-      throwsA(isA<AuthApiException>().having((e) => '$e', 'text', contains('Impostazioni'))),
+      throwsA(isA<AuthApiException>().having((e) => e.failure, 'failure', ApiFailure.refusedBefore)),
     );
   });
 }

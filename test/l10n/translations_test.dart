@@ -1,0 +1,88 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:solar_monitor/core/api/api_exception.dart';
+import 'package:solar_monitor/core/data/app_language.dart';
+import 'package:solar_monitor/core/data/key_value_store.dart';
+import 'package:solar_monitor/core/energy/currency.dart';
+import 'package:solar_monitor/l10n/app_localizations.dart';
+import 'package:solar_monitor/shared/failure_texts.dart';
+
+import 'formats.dart';
+
+Map<String, String> _messages(String code) {
+  final json = jsonDecode(File('lib/l10n/app_$code.arb').readAsStringSync()) as Map<String, dynamic>;
+  return {
+    for (final MapEntry(:key, :value) in json.entries)
+      if (!key.startsWith('@')) key: value as String,
+  };
+}
+
+/// The names between braces that are values to fill in, not the cases of a choice.
+Set<String> _placeholders(String message) =>
+    RegExp(r'\{(\w+)(?=[,}])').allMatches(message).map((m) => m[1]!).toSet();
+
+void main() {
+  final italian = _messages('it');
+  final others = [
+    for (final language in AppLanguage.values)
+      if (language != AppLanguage.italian) language.code,
+  ];
+
+  test('the languages to choose from are those with a translation', () {
+    expect(AppLanguage.values.map((l) => l.code).toSet(), {
+      for (final locale in AppLocalizations.supportedLocales) locale.languageCode,
+    });
+  });
+
+  for (final code in others) {
+    final messages = _messages(code);
+
+    test('no text is missing, left over or empty: $code', () {
+      expect(messages.keys.toSet(), italian.keys.toSet());
+      expect(messages.entries.where((e) => e.value.trim().isEmpty), isEmpty);
+    });
+
+    test('every value reaches the translated text: $code', () {
+      for (final MapEntry(:key, :value) in italian.entries) {
+        final expected = _placeholders(value).difference({'currency'});
+        expect(_placeholders(messages[key]!).difference({'currency'}), expected, reason: key);
+      }
+    });
+
+    test('no sentence was left in Italian: $code', () {
+      final same = [
+        for (final MapEntry(:key, :value) in italian.entries)
+          if (value.split(' ').length > 3 && messages[key] == value) key,
+      ];
+      expect(same, isEmpty);
+    });
+  }
+
+  for (final language in AppLanguage.values) {
+    final texts = formatsIn(language.code).texts;
+
+    test('every failure is explained: ${language.code}', () {
+      final sentences = {
+        for (final failure in ApiFailure.values)
+          describeApiFailure(ResponseApiException(ApiService.foxEss, failure, code: 503), texts),
+      };
+      expect(sentences, hasLength(ApiFailure.values.length));
+      expect(sentences, everyElement(startsWith('FoxESS')));
+      expect(
+        describeApiFailure(const ResponseApiException(ApiService.foxEss, ApiFailure.httpStatus, code: 503), texts),
+        contains('503'),
+      );
+      expect(
+        describeStorageFailure(const StorageException(), texts),
+        isNot(describeStorageFailure(const StorageException.beyondRepair(), texts)),
+      );
+    });
+
+    test('every currency has a name: ${language.code}', () {
+      final names = {for (final currency in Currency.values) texts.currencyName(currency.code)};
+      expect(names, hasLength(Currency.values.length));
+    });
+  }
+}

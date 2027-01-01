@@ -64,6 +64,8 @@ Future<InMemoryKeyValueStore> pumpApp(
   http.Client? client,
   InMemoryKeyValueStore? secureStore,
   ReadingStore? cacheStore,
+  KeyValueStore? preferenceStore,
+  List<Locale> phoneLocales = const [Locale('it', 'IT')],
   DateTime Function()? now,
   double textScale = 1,
   Size size = const Size(400, 2400),
@@ -72,7 +74,9 @@ Future<InMemoryKeyValueStore> pumpApp(
   tester.view
     ..physicalSize = size
     ..devicePixelRatio = 1;
-  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  tester.platformDispatcher
+    ..textScaleFactorTestValue = textScale
+    ..localesTestValue = phoneLocales;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
 
@@ -81,6 +85,7 @@ Future<InMemoryKeyValueStore> pumpApp(
   final overrides = <Override>[
     secureStoreProvider.overrideWithValue(store),
     cacheStoreProvider.overrideWithValue(cacheStore ?? InMemoryKeyValueStore()),
+    preferenceStoreProvider.overrideWithValue(preferenceStore ?? InMemoryKeyValueStore()),
     clockProvider.overrideWithValue(now ?? () => testNow),
     httpClientProvider.overrideWithValue(client ?? MockClient((_) async => http.Response('', 500))),
     if (repository != null) repositoryProvider.overrideWithValue(repository),

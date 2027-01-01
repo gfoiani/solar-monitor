@@ -70,7 +70,7 @@ void main() {
           savedAt: DateTime(2026, 7, 15, 9, 5),
           error: const NetworkApiException(ApiService.solarEdge),
         ),
-        fox: const SourceReading(error: AuthApiException(ApiService.foxEss, 'chiave API non valida o scaduta.')),
+        fox: const SourceReading(error: AuthApiException(ApiService.foxEss, ApiFailure.invalidKey)),
       ),
     );
 

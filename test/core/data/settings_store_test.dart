@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:solar_monitor/core/data/app_settings.dart';
 import 'package:solar_monitor/core/data/key_value_store.dart';
 import 'package:solar_monitor/core/data/settings_store.dart';
+import 'package:solar_monitor/core/energy/currency.dart';
 import 'package:solar_monitor/core/energy/prices.dart';
 
 void main() {
@@ -79,5 +80,16 @@ void main() {
 
   test('never shows secrets when printed', () {
     expect('$settings ${settings.solarEdge} ${settings.foxEss}', isNot(contains('p"ss')));
+  });
+
+  test('keeps the currency, which is the euro until another is chosen', () async {
+    final store = InMemoryKeyValueStore();
+    await SettingsStore(store).save(const AppSettings(currency: Currency.chf));
+    expect((await SettingsStore(store).load())?.currency, Currency.chf);
+
+    for (final older in ['{"isDemo":false}', '{"currency":"XXX"}', '{"currency":7}']) {
+      await store.write(SettingsStore.storageKey, older);
+      expect((await SettingsStore(store).load())?.currency, Currency.eur, reason: older);
+    }
   });
 }

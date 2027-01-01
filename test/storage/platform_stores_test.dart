@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:solar_monitor/core/data/key_value_store.dart';
 import 'package:solar_monitor/storage/platform_stores.dart';
 
@@ -47,7 +49,24 @@ void main() {
 
     await expectLater(
       const SecureKeyValueStore().clear(),
-      throwsA(isA<StorageException>().having((e) => '$e', 'text', contains('impostazioni di Android'))),
+      throwsA(isA<StorageException>().having((e) => e.isBeyondRepair, 'isBeyondRepair', isTrue)),
     );
+  });
+
+  test('forgetting the readings keeps the preferences, and the other way round', () async {
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    final readings = CacheKeyValueStore();
+    final preferences = PreferenceKeyValueStore();
+    await readings.write('solar/1', 'reading');
+    await preferences.write('language', 'de');
+
+    await readings.clear();
+    expect(await readings.read('solar/1'), isNull);
+    expect(await preferences.read('language'), 'de');
+
+    await readings.write('solar/1', 'reading');
+    await preferences.clear();
+    expect(await preferences.read('language'), isNull);
+    expect(await readings.read('solar/1'), 'reading');
   });
 }

@@ -43,16 +43,16 @@ void main() {
       String report(double? capacity) =>
           buildProbeReport(day: _day, solar: null, fox: _fox(), secondMeter: null, batteryCapacity: capacity);
 
-      expect(report(10.4), contains('capacità nominale: 10,40 kWh'));
-      expect(report(null), contains('capacità nominale: n.d.'));
+      expect(report(10.4), contains('nominal capacity: 10.40 kWh'));
+      expect(report(null), contains('nominal capacity: n/a'));
     });
 
     test('compares FoxESS consumption with the recalculated one', () {
       final text = buildProbeReport(day: _day, solar: _solar, fox: _fox(), secondMeter: [0]);
 
-      expect(text, contains('31/12/2026'));
-      expect(text, contains('Consumo secondo FoxESS: 8,90 kWh'));
-      expect(text, contains('Consumo ricalcolato: 10,90 kWh'));
+      expect(text, contains('2026-12-31'));
+      expect(text, contains('Consumption according to FoxESS: 8.90 kWh'));
+      expect(text, contains('Recalculated consumption: 10.90 kWh'));
       expect(text, contains('CT2'));
     });
 
@@ -60,16 +60,16 @@ void main() {
       final still = buildProbeReport(day: _day, solar: _solar, fox: _fox(), secondMeter: null);
       final moving = buildProbeReport(day: _day, solar: _solar, fox: _fox(charge: 1), secondMeter: null);
 
-      expect(still, contains('La batteria non ha lavorato'));
-      expect(moving, isNot(contains('La batteria non ha lavorato')));
+      expect(still, contains('The battery did not work'));
+      expect(moving, isNot(contains('The battery did not work')));
     });
 
     test('works with SolarEdge alone', () {
       final text = buildProbeReport(day: _day, solar: _solar, fox: null, secondMeter: null);
 
-      expect(text, contains('Produzione SolarEdge: 2,00 kWh'));
-      expect(text, contains('FoxESS: nessun dato'));
-      expect(text, isNot(contains('Consumo ricalcolato')));
+      expect(text, contains('SolarEdge production: 2.00 kWh'));
+      expect(text, contains('FoxESS: no data'));
+      expect(text, isNot(contains('Recalculated consumption')));
     });
 
     test('marks every incomplete total and percentage as partial', () {
@@ -87,20 +87,20 @@ void main() {
         secondMeter: null,
       );
 
-      expect(text, contains('Produzione SolarEdge: 2,00 kWh (parziale)'));
-      expect(text, contains('Prelievo dalla rete: 2,30 kWh (parziale)'));
-      expect(text, contains('Consumo secondo FoxESS: 2,40 kWh\n'));
-      expect(text, isNot(contains('La batteria non ha lavorato')), reason: 'one known hour proves nothing');
+      expect(text, contains('SolarEdge production: 2.00 kWh (partial)'));
+      expect(text, contains('Bought from the grid: 2.30 kWh (partial)'));
+      expect(text, contains('Consumption according to FoxESS: 2.40 kWh\n'));
+      expect(text, isNot(contains('The battery did not work')), reason: 'one known hour proves nothing');
     });
 
     test('warns when hours are missing', () {
       final text = buildProbeReport(day: _day, solar: _solar.sublist(0, 20), fox: _fox(), secondMeter: null);
 
-      expect(text, contains('Ore senza dati: 20, 21, 22, 23'));
-      expect(text, contains('Autoconsumo: 100% (parziale)'));
+      expect(text, contains('Hours without data: 20, 21, 22, 23'));
+      expect(text, contains('Self-consumption: 100% (partial)'));
     });
 
-    test('shows missing values as n.d. rather than zero', () {
+    test('shows missing values as n/a rather than zero', () {
       final text = buildProbeReport(
         day: _day,
         solar: [SiteEnergyReading(start: DateTime(2026, 12, 31, 12))],
@@ -108,7 +108,7 @@ void main() {
         secondMeter: null,
       );
 
-      expect(text, contains('Produzione SolarEdge: n.d.'));
+      expect(text, contains('SolarEdge production: n/a'));
     });
   });
 }
