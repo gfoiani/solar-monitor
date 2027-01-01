@@ -8,8 +8,11 @@ works out real consumption, self-consumption and savings.
 ## Try the app
 
 ```sh
-fvm flutter build apk --target-platform android-arm64
+fvm flutter build apk --target-platform android-arm,android-arm64
 ```
+
+It runs on Android 7.0 or later. Keep both platforms: without `android-arm` the APK still
+installs on an older 32-bit phone, but the app closes as soon as it is opened.
 
 Copy `build/app/outputs/flutter-apk/app-release.apk` to the phone and open it. On the first
 start, enter the accounts or choose the sample data. Credentials are encrypted on the phone.

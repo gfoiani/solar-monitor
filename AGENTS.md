@@ -29,7 +29,7 @@ Everything goes through `fvm` (Flutter 3.50.4, see `.fvmrc`).
 fvm flutter analyze
 fvm flutter test --coverage              # keep line coverage at 80% or more
 fvm dart run tool/probe.dart 2026-12-31  # reads the real plant, needs .env
-fvm flutter build apk --target-platform android-arm64
+fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phones too
 ```
 
 ## Architecture
