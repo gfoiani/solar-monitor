@@ -150,3 +150,9 @@ L'app è scritta in Flutter. Compilazione, test, controllo dei dati reali e pubb
 - L'accesso a SolarEdge segue il lavoro di [solaredge-web](https://github.com/Solarlibs/solaredge-web) (Apache-2.0).
 - Progetto indipendente, **non affiliato a SolarEdge né a FoxESS**. I marchi appartengono ai rispettivi proprietari.
 - L'app è gratuita e fornita così com'è, senza garanzie.
+
+## Licenza
+
+Copyright 2027 Giovanni Foiani. Il codice è distribuito con licenza [Apache 2.0](LICENSE): puoi usarlo, modificarlo e
+ridistribuirlo, anche a scopo commerciale, se conservi la licenza e le [note di attribuzione](NOTICE) e segnali i file
+che hai modificato.

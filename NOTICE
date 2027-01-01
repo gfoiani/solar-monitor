@@ -1,0 +1,6 @@
+Solar Monitor
+Copyright 2027 Giovanni Foiani
+
+The SolarEdge login and data requests follow solaredge-web by tronikos
+(https://github.com/Solarlibs/solaredge-web), licensed under the Apache License 2.0.
+They were rewritten in Dart for this project.
