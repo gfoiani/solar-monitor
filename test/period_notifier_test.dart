@@ -5,12 +5,15 @@ import 'package:solar_monitor/providers.dart';
 
 void main() {
   late ProviderContainer container;
-  final now = DateTime(2026, 7, 15, 12);
+  late DateTime now;
 
   PeriodNotifier notifier() => container.read(historyPeriodProvider.notifier);
   Period shown() => container.read(historyPeriodProvider);
 
-  setUp(() => container = ProviderContainer.test(overrides: [clockProvider.overrideWithValue(() => now)]));
+  setUp(() {
+    now = DateTime(2026, 7, 15, 12);
+    container = ProviderContainer.test(overrides: [clockProvider.overrideWithValue(() => now)]);
+  });
 
   test('a month seen by week and back is the same month', () {
     notifier().select(Period.month(DateTime(2026, 3)));
@@ -54,5 +57,48 @@ void main() {
     notifier().changeKind(PeriodKind.year);
     expect(shown(), Period.year(firstDataDate));
     expect(earlierThan(shown()), isNull);
+  });
+
+  group('coming back after a while', () {
+    test('the current month becomes the new one', () {
+      final savings = container.read(savingsPeriodProvider.notifier);
+      now = DateTime(2026, 8, 2);
+      savings.catchUp();
+
+      expect(container.read(savingsPeriodProvider), Period.month(DateTime(2026, 8)));
+    });
+
+    test('yesterday, shown at the start, moves on too', () {
+      expect(shown(), Period.day(DateTime(2026, 7, 14)));
+      now = DateTime(2026, 7, 20);
+      notifier().catchUp();
+
+      expect(shown(), Period.day(DateTime(2026, 7, 19)));
+    });
+
+    test('a period chosen in the past stays', () {
+      notifier().select(Period.month(DateTime(2026, 3)));
+      now = DateTime(2026, 9);
+      notifier().catchUp();
+
+      expect(shown(), Period.month(DateTime(2026, 3)));
+    });
+
+    test('a date picked in the calendar stays, even in the current month', () {
+      notifier().changeKind(PeriodKind.month);
+      notifier().goTo(DateTime(2026, 7, 3));
+      now = DateTime(2026, 8, 2);
+      notifier().catchUp();
+
+      expect(shown(), Period.month(DateTime(2026, 7)));
+    });
+
+    test('today picked in the calendar moves on', () {
+      notifier().goTo(DateTime(2026, 7, 15));
+      now = DateTime(2026, 7, 16);
+      notifier().catchUp();
+
+      expect(shown(), Period.day(DateTime(2026, 7, 16)));
+    });
   });
 }

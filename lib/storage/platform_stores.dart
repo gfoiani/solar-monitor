@@ -32,7 +32,7 @@ final class SecureKeyValueStore implements KeyValueStore {
 }
 
 /// Plain storage for saved readings. Never for credentials.
-final class CacheKeyValueStore implements KeyValueStore {
+final class CacheKeyValueStore implements ReadingStore {
   final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
 
   @override
@@ -43,6 +43,13 @@ final class CacheKeyValueStore implements KeyValueStore {
 
   @override
   Future<void> clear() => _guard(_preferences.clear);
+
+  @override
+  Future<void> removeAll({required String prefix}) => _guard(() async {
+    final keys = (await _preferences.getKeys()).where((key) => key.startsWith(prefix)).toSet();
+    // An empty list would mean every key.
+    if (keys.isNotEmpty) await _preferences.clear(allowList: keys);
+  });
 }
 
 Future<T> _guard<T>(Future<T> Function() action, {StorageException orElse = const StorageException()}) async {

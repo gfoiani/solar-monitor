@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/api/api_exception.dart';
 import 'core/data/app_settings.dart';
+import 'core/data/cloud_plant_repository.dart';
 import 'core/data/rejected_login_store.dart';
 import 'providers.dart';
 
@@ -18,9 +20,23 @@ final class AccountActions {
     final before = _ref.read(settingsProvider).value;
     await RejectedLoginStore.forget(_ref.read(secureStoreProvider));
     await _ref.read(settingsProvider.notifier).save(settings);
-    final isSamePlant =
-        before?.solarEdge?.siteId == settings.solarEdge?.siteId && before?.foxEss?.serial == settings.foxEss?.serial;
-    if (!isSamePlant) await _clearReadings();
+    await _forgetReadings({
+      if (before?.solarEdge?.siteId != settings.solarEdge?.siteId) ApiService.solarEdge,
+      if (before?.foxEss?.serial != settings.foxEss?.serial) ApiService.foxEss,
+    });
+  }
+
+  /// Forgets the credentials and the readings of one service. The refusal of a password goes
+  /// last: as long as the account is saved, it stops the app from sending it again.
+  Future<void> disconnect(ApiService service) async {
+    final settings = _ref.read(settingsProvider).value;
+    if (settings == null) return;
+    await _ref.read(settingsProvider.notifier).save(settings.without(service));
+    try {
+      await _forgetReadings({service});
+    } finally {
+      if (service == ApiService.solarEdge) await RejectedLoginStore.forget(_ref.read(secureStoreProvider));
+    }
   }
 
   /// Forgets credentials, prices and readings. Tries all of it even if one part fails.
@@ -28,13 +44,19 @@ final class AccountActions {
     try {
       await _ref.read(settingsProvider.notifier).clear();
     } finally {
-      await _clearReadings();
+      _closeRepository();
+      await _ref.read(cacheStoreProvider).clear();
     }
   }
 
-  /// Closes the repository first, or a late answer would be saved after the clearing.
-  Future<void> _clearReadings() async {
-    _ref.invalidate(repositoryProvider);
-    await _ref.read(cacheStoreProvider).clear();
+  Future<void> _forgetReadings(Set<ApiService> services) async {
+    if (services.isEmpty) return;
+    _closeRepository();
+    for (final service in services) {
+      await _ref.read(cacheStoreProvider).removeAll(prefix: CloudPlantRepository.keyPrefixOf(service));
+    }
   }
+
+  /// Or a late answer would be saved after the readings were forgotten.
+  void _closeRepository() => _ref.invalidate(repositoryProvider);
 }

@@ -444,4 +444,68 @@ void main() {
 
     expect((await repository().period(day)).total?.slot, isNull);
   });
+
+  group('a complete period that ended lately', () {
+    setUp(() => now = DateTime(2026, 7, 3, 1));
+
+    test('is read again once a day, in case the service corrected it', () async {
+      await repository().period(day);
+      now = now.add(const Duration(hours: 5));
+      await repository().period(day);
+      expect(solar.timesAsked(day), 1);
+
+      now = now.add(const Duration(days: 1));
+      solar.value = 2;
+      expect((await repository().period(day)).solar.value!.first.production, 2);
+      expect(solar.timesAsked(day), 2);
+    });
+
+    test('keeps its copy, without alarms, when the service does not answer', () async {
+      await repository().period(day);
+      now = now.add(const Duration(days: 2));
+      solar.failure = _offline;
+
+      final reading = await repository().period(day);
+
+      expect(reading.solar.value!.first.production, 1);
+      expect(reading.solar.error, isNull);
+    });
+
+    test('a check that failed is not repeated before the next day', () async {
+      await repository().period(day);
+      now = now.add(const Duration(days: 2));
+      solar.failure = _offline;
+      await repository().period(day);
+      now = now.add(const Duration(hours: 1));
+      await repository().period(day);
+      expect(solar.timesAsked(day), 2);
+
+      now = now.add(const Duration(days: 1));
+      solar
+        ..failure = null
+        ..value = 2;
+      expect((await repository().period(day)).solar.value!.first.production, 2);
+    });
+
+    test('nor is one answered with holes', () async {
+      await repository().period(day);
+      now = now.add(const Duration(days: 2));
+      solar.unknown = {12};
+      await repository().period(day);
+      now = now.add(const Duration(hours: 1));
+      await repository().period(day);
+
+      expect(solar.timesAsked(day), 2);
+    });
+
+    test('is not replaced by an answer with holes', () async {
+      await repository().period(day);
+      now = now.add(const Duration(days: 2));
+      solar.unknown = {12};
+      await repository().period(day);
+      solar.failure = _offline;
+
+      expect((await repository().period(day)).solar.value![12].production, 1);
+    });
+  });
 }

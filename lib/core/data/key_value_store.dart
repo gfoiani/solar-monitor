@@ -22,7 +22,12 @@ abstract interface class KeyValueStore {
   Future<void> clear();
 }
 
-class InMemoryKeyValueStore implements KeyValueStore {
+/// Keeps the saved readings, which can be forgotten one service at a time.
+abstract interface class ReadingStore implements KeyValueStore {
+  Future<void> removeAll({required String prefix});
+}
+
+class InMemoryKeyValueStore implements ReadingStore {
   final Map<String, String> _values = {};
 
   Iterable<String> get keys => _values.keys;
@@ -35,4 +40,7 @@ class InMemoryKeyValueStore implements KeyValueStore {
 
   @override
   Future<void> clear() async => _values.clear();
+
+  @override
+  Future<void> removeAll({required String prefix}) async => _values.removeWhere((key, _) => key.startsWith(prefix));
 }

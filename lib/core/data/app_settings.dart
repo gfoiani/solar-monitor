@@ -1,3 +1,4 @@
+import '../api/api_exception.dart';
 import '../energy/prices.dart';
 
 final class SolarEdgeAccount {
@@ -28,4 +29,11 @@ final class AppSettings {
 
   AppSettings withPrices(PriceList? prices) =>
       AppSettings(solarEdge: solarEdge, foxEss: foxEss, prices: prices, isDemo: isDemo);
+
+  AppSettings without(ApiService service) => AppSettings(
+    solarEdge: service == ApiService.solarEdge ? null : solarEdge,
+    foxEss: service == ApiService.foxEss ? null : foxEss,
+    prices: prices,
+    isDemo: isDemo,
+  );
 }

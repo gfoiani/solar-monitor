@@ -63,7 +63,8 @@ Future<InMemoryKeyValueStore> pumpApp(
   PlantRepository? repository,
   http.Client? client,
   InMemoryKeyValueStore? secureStore,
-  KeyValueStore? cacheStore,
+  ReadingStore? cacheStore,
+  DateTime Function()? now,
   double textScale = 1,
   Size size = const Size(400, 2400),
   bool settles = true,
@@ -80,7 +81,7 @@ Future<InMemoryKeyValueStore> pumpApp(
   final overrides = <Override>[
     secureStoreProvider.overrideWithValue(store),
     cacheStoreProvider.overrideWithValue(cacheStore ?? InMemoryKeyValueStore()),
-    clockProvider.overrideWithValue(() => testNow),
+    clockProvider.overrideWithValue(now ?? () => testNow),
     httpClientProvider.overrideWithValue(client ?? MockClient((_) async => http.Response('', 500))),
     if (repository != null) repositoryProvider.overrideWithValue(repository),
   ];

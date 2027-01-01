@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/energy/period.dart';
 import '../../providers.dart';
 import '../history/history_tab.dart';
 import '../savings/savings_tab.dart';
@@ -39,7 +38,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       onShow: () {
         ref.invalidate(liveProvider);
         ref.invalidate(batteryCapacityProvider);
-        ref.invalidate(periodProvider(Period.day(ref.read(clockProvider)())));
+        // Every period: the saved copies spare the calls for those that cannot have changed.
+        ref.invalidate(periodProvider);
+        ref.read(historyPeriodProvider.notifier).catchUp();
+        ref.read(savingsPeriodProvider.notifier).catchUp();
       },
     );
   }

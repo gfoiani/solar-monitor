@@ -11,6 +11,7 @@ import '../../core/data/key_value_store.dart';
 import '../../providers.dart';
 import '../../shared/section_card.dart';
 import '../../shared/storage_guard.dart';
+import 'disconnect_button.dart';
 
 const _keepsSaved = 'Già salvata: lascia vuoto per non cambiarla.';
 
@@ -55,6 +56,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     final typed => typed,
   };
   bool get _hasFoxEss => _effectiveKey.isNotEmpty;
+
+  /// Without the only service left there is nothing to show: for that, everything is erased.
+  bool get _canDisconnect => _current?.solarEdge != null && _current?.foxEss != null;
 
   Future<void> _submit() async {
     final isValid = _form.currentState?.validate() ?? false;
@@ -178,22 +182,29 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                               ? 'È un numero, senza lettere'
                               : null),
                     ),
+                    if (_canDisconnect) DisconnectButton(service: ApiService.solarEdge, isEnabled: !_isBusy),
                   ],
                 ),
               ),
               SectionCard(
                 title: 'Batteria: FoxESS',
-                child: _SecretField(
-                  controller: _apiKey,
-                  isEnabled: !_isBusy,
-                  label: 'Chiave API FoxESS',
-                  secretName: 'chiave',
-                  help: _current?.foxEss != null
-                      ? _keepsSaved
-                      : 'Si crea su developer-eu.foxesscloud.com/apiKeys. Puoi aggiungerla anche dopo.',
-                  validator: (_) => _hasFoxEss && !FoxEssClient.isValidKey(_effectiveKey)
-                      ? 'Contiene caratteri non validi: copiala di nuovo'
-                      : null,
+                child: Column(
+                  spacing: 14,
+                  children: [
+                    _SecretField(
+                      controller: _apiKey,
+                      isEnabled: !_isBusy,
+                      label: 'Chiave API FoxESS',
+                      secretName: 'chiave',
+                      help: _current?.foxEss != null
+                          ? _keepsSaved
+                          : 'Si crea su developer-eu.foxesscloud.com/apiKeys. Puoi aggiungerla anche dopo.',
+                      validator: (_) => _hasFoxEss && !FoxEssClient.isValidKey(_effectiveKey)
+                          ? 'Contiene caratteri non validi: copiala di nuovo'
+                          : null,
+                    ),
+                    if (_canDisconnect) DisconnectButton(service: ApiService.foxEss, isEnabled: !_isBusy),
+                  ],
                 ),
               ),
               if (problem != null) NoticeCard(message: problem, isProblem: true),

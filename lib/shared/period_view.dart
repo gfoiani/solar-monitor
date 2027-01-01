@@ -144,8 +144,8 @@ class _UseCard extends StatelessWidget {
           ShareBar(
             parts: [
               SharePart(label: 'Dal sole', kwh: summary.usedDirectly, color: colors.sun),
-              SharePart(label: 'Dalla batteria', kwh: summary.batteryDischarge, color: colors.battery),
-              SharePart(label: 'Comprata dalla rete', kwh: summary.gridImport, color: colors.grid),
+              SharePart(label: 'Dalla batteria', kwh: summary.batteryUsed, color: colors.battery),
+              SharePart(label: 'Comprata dalla rete', kwh: summary.boughtForHome, color: colors.grid),
             ],
           ),
         ],
@@ -171,8 +171,8 @@ class _ProductionCard extends StatelessWidget {
           ShareBar(
             parts: [
               SharePart(label: 'Usata subito', kwh: summary.usedDirectly, color: colors.sun),
-              SharePart(label: 'Messa in batteria', kwh: summary.batteryCharge, color: colors.battery),
-              SharePart(label: 'Venduta alla rete', kwh: summary.gridExport, color: colors.grid),
+              SharePart(label: 'Messa in batteria', kwh: summary.storedFromSun, color: colors.battery),
+              SharePart(label: 'Venduta alla rete', kwh: summary.soldFromSun, color: colors.grid),
             ],
           ),
         ],

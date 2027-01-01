@@ -163,8 +163,67 @@ void main() {
 
     test('splits production and consumption into parts that add up', () {
       expect(summary.usedDirectly, closeTo(1, 1e-9));
-      expect(summary.usedDirectly + summary.batteryCharge + summary.gridExport, closeTo(6, 1e-9));
-      expect(summary.usedDirectly + summary.batteryDischarge + summary.gridImport, closeTo(4, 1e-9));
+      expect(summary.usedDirectly + summary.storedFromSun + summary.soldFromSun, closeTo(6, 1e-9));
+      expect(summary.usedDirectly + summary.batteryUsed + summary.boughtForHome, closeTo(4, 1e-9));
+    });
+
+    test('a battery charged from the grid does not count as own energy', () {
+      // 2 of the 5 kWh stored were bought, so only 2 of the 4 given back were a gain.
+      final winter = EnergySummary.of([_slot(production: 3, gridImport: 4, charge: 5), _slot(discharge: 4)]);
+
+      expect(winter.consumption, closeTo(6, 1e-9));
+      expect(winter.usedDirectly, 0);
+      expect(winter.batteryUsed, closeTo(2, 1e-9));
+      expect(winter.boughtForHome, closeTo(4, 1e-9));
+      expect(winter.storedFromSun, closeTo(3, 1e-9));
+      expect(winter.boughtForHome / winter.consumption, closeTo(1 - winter.selfSufficiencyRatio!, 1e-9));
+    });
+
+    test('the days of a month are told apart, whatever the battery did on the others', () {
+      final twoDays = EnergySummary.of([_slot(gridImport: 5, charge: 5), _slot(production: 10, discharge: 5)]);
+
+      expect(twoDays.usedDirectly, 10);
+      expect(twoDays.storedFromSun, 0);
+      expect(twoDays.batteryUsed, 0);
+      expect(twoDays.boughtForHome, 5);
+      expect(twoDays.selfSufficiencyRatio, closeTo(10 / 15, 1e-9));
+    });
+
+    test('bought energy still in the battery was not used at home', () {
+      final summary = EnergySummary.of([_slot(gridImport: 5, charge: 5), _slot(production: 10)]);
+
+      expect(summary.usedDirectly, 10);
+      expect(summary.boughtForHome, 0);
+      expect(summary.selfSufficiencyRatio, 1);
+    });
+
+    test('the parts never exceed what was used, even when the meters disagree', () {
+      final odd = EnergySummary.of([_slot(gridImport: 1, charge: 2, discharge: 3)]);
+
+      expect(odd.usedDirectly + odd.batteryUsed + odd.boughtForHome, closeTo(odd.consumption, 1e-9));
+    });
+
+    test('the parts add up over steps where the meters disagree', () {
+      final odd = EnergySummary.of([_slot(gridExport: 0.5), _slot(gridImport: 5, discharge: 10)]);
+
+      expect(odd.usedDirectly + odd.batteryUsed + odd.boughtForHome, closeTo(odd.consumption, 1e-9));
+    });
+
+    test('a battery filled at night for the next day leaves only bought energy', () {
+      final night = EnergySummary.of([_slot(gridImport: 8, charge: 5)]);
+
+      expect(night.consumption, closeTo(3, 1e-9));
+      expect(night.boughtForHome, closeTo(3, 1e-9));
+      expect(night.batteryUsed, 0);
+      expect(night.selfSufficiencyRatio, 0);
+    });
+
+    test('energy sold by the battery was not used at home', () {
+      final sold = EnergySummary.of([_slot(production: 1, gridExport: 2, discharge: 3)]);
+
+      expect(sold.soldFromSun, 1);
+      expect(sold.batteryUsed, closeTo(2, 1e-9));
+      expect(sold.usedDirectly + sold.batteryUsed + sold.boughtForHome, closeTo(sold.consumption, 1e-9));
     });
 
     test('has no percentages when there is nothing to divide by', () {
@@ -199,6 +258,20 @@ void main() {
       // The battery avoided buying 2 kWh and gave up selling 3.
       expect(savings.fromBattery, closeTo(0.30, 1e-9));
       expect(savings.fromPanels, closeTo(0.80, 1e-9));
+    });
+
+    test('charging the battery with bought energy saves nothing by itself', () {
+      final savings = Savings.of(EnergySummary.of([_slot(gridImport: 5, charge: 5), _slot(discharge: 5)]), prices);
+
+      expect(savings.total, closeTo(0, 1e-9));
+      expect(savings.fromBattery, closeTo(0, 1e-9));
+      expect(savings.fromPanels, closeTo(0, 1e-9));
+    });
+
+    test('a battery that did nothing saves nothing, even when the meters disagree', () {
+      final savings = Savings.of(EnergySummary.of([_slot(production: 3, gridExport: 3.2)]), prices);
+
+      expect(savings.fromBattery, 0);
     });
 
     test('shows a loss when the battery gives back too little', () {

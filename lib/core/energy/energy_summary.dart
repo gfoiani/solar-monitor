@@ -12,6 +12,10 @@ final class EnergySummary {
     required this.batteryCharge,
     required this.batteryDischarge,
     required this.imbalance,
+    required this.soldFromSun,
+    required this.storedFromSun,
+    required this.soldFromBattery,
+    required this.storedFromGrid,
   });
 
   factory EnergySummary.of(Iterable<EnergySlot> slots) {
@@ -25,6 +29,10 @@ final class EnergySummary {
       batteryCharge: total((s) => s.batteryCharge),
       batteryDischarge: total((s) => s.batteryDischarge),
       imbalance: total((s) => s.imbalance),
+      soldFromSun: total((s) => s.soldFromSun),
+      storedFromSun: total((s) => s.storedFromSun),
+      soldFromBattery: total((s) => s.soldFromBattery),
+      storedFromGrid: total((s) => s.storedFromGrid),
     );
   }
 
@@ -36,15 +44,34 @@ final class EnergySummary {
   final double batteryDischarge;
   final double imbalance;
 
+  /// Where the energy sold or stored came from, told slot by slot: on the totals of a month, a battery
+  /// charged from the grid on one day would seem charged by the sun of another.
+  final double soldFromSun;
+  final double storedFromSun;
+  final double soldFromBattery;
+  final double storedFromGrid;
+
   /// Production that stayed home, used at once or stored.
-  double get selfConsumed => max(0, production - gridExport);
+  double get selfConsumed => max(0, production - soldFromSun);
+
+  // The energy used at home has three parts, which add up to it: the one below, the battery
+  // and the grid.
 
   /// Production used at the moment it was made, without going through the battery.
-  double get usedDirectly => max(0, production - gridExport - batteryCharge);
+  double get usedDirectly => max(0, selfConsumed - storedFromSun);
+
+  /// Bought energy used at home, at once or through the battery.
+  double get boughtForHome => min(gridImport, _notDirect);
+
+  /// What the battery gave to the house, beyond the bought energy it had been charged with.
+  double get batteryUsed =>
+      (batteryDischarge - soldFromBattery - storedFromGrid).clamp(0, _notDirect - boughtForHome).toDouble();
+
+  double get _notDirect => max(0, consumption - usedDirectly);
 
   /// "Autoconsumo": the share of production that stayed home.
   double? get selfConsumptionRatio => production > 0 ? selfConsumed / production : null;
 
   /// "Autosufficienza": the share of consumption that did not come from the grid.
-  double? get selfSufficiencyRatio => consumption > 0 ? (1 - gridImport / consumption).clamp(0, 1).toDouble() : null;
+  double? get selfSufficiencyRatio => consumption > 0 ? 1 - boughtForHome / consumption : null;
 }

@@ -16,9 +16,14 @@ export '../api/sources.dart';
 // Stops screens that open in a row from spending the daily quota.
 const _freshFor = Duration(minutes: 2);
 
-// The services can complete a period late, so it is final only after this margin, and only
-// if nothing is missing.
+// The services can complete a period late, so a copy is settled only after this margin, and
+// only if nothing is missing.
 const _settlesAfter = Duration(days: 1);
+
+// They can also correct one that looked complete. Later than this it is final: FoxESS drops
+// the hours of old days, and asking again could only lose them.
+const _correctedWithin = Duration(days: 30);
+const _correctionsCheckedEvery = Duration(days: 1);
 
 // It changes only when a battery module is added.
 const _capacityFreshFor = Duration(days: 1);
@@ -40,6 +45,12 @@ final class CloudPlantRepository implements PlantRepository {
   final String _batteryId;
   final KeyValueStore _store;
   final DateTime Function() _now;
+
+  /// What the keys of everything saved for a service start with.
+  static String keyPrefixOf(ApiService service) => switch (service) {
+    ApiService.solarEdge => 'solar',
+    ApiService.foxEss => 'fox',
+  };
 
   bool _isClosed = false;
 
@@ -147,7 +158,7 @@ final class CloudPlantRepository implements PlantRepository {
         _ => throw const FormatException('Not a capacity'),
       },
     );
-    if (saved?.savedAt case final savedAt? when _isFresh(savedAt, _capacityFreshFor)) return saved!;
+    if (saved != null && _isFresh(saved.savedAt, _capacityFreshFor)) return saved.reading;
 
     try {
       final capacity = await battery.capacityKwh();
@@ -187,12 +198,11 @@ final class CloudPlantRepository implements PlantRepository {
     required T Function(List<Map<String, dynamic>>) decode,
   }) async {
     final saved = await _readSaved(key, decode);
-    final savedValue = saved?.value;
-    final savedAt = saved?.savedAt;
-    if (saved != null && savedValue != null && savedAt != null) {
-      final isFinal = !savedAt.isBefore(period.end.add(_settlesAfter)) && isComplete(savedValue);
-      if (isFinal || _isFresh(savedAt, _freshFor)) return saved;
+    final settledAt = period.end.add(_settlesAfter);
+    if (saved != null && !saved.savedAt.isBefore(settledAt) && isComplete(saved.value)) {
+      return _readCorrections(key, period, saved, fetch: fetch, isComplete: isComplete, encode: encode);
     }
+    if (saved != null && _isFresh(saved.savedAt, _freshFor)) return saved.reading;
 
     try {
       final value = await fetch();
@@ -204,14 +214,43 @@ final class CloudPlantRepository implements PlantRepository {
       }
       return SourceReading(value: value, savedAt: now);
     } on ApiException catch (e) {
-      return SourceReading(value: savedValue, savedAt: savedAt, error: e);
+      return SourceReading(value: saved?.value, savedAt: saved?.savedAt, error: e);
     }
   }
 
-  /// A copy that cannot be saved must not hide the answer it was made from.
-  Future<void> _save(String key, DateTime now, Object data) async {
+  /// The [saved] copy is whole: nothing that goes wrong here is worth an alarm, nor a second
+  /// try before tomorrow.
+  Future<SourceReading<T>> _readCorrections<T extends Object>(
+    String key,
+    Period period,
+    _SavedCopy<T> saved, {
+    required Future<T> Function() fetch,
+    required bool Function(T) isComplete,
+    required Object Function(T) encode,
+  }) async {
+    final now = _now();
+    final isFinal = !now.isBefore(period.end.add(_correctedWithin));
+    if (isFinal || _isFresh(saved.checkedAt, _correctionsCheckedEvery)) return saved.reading;
+
+    T? corrected;
     try {
-      await _store.write(key, jsonEncode({'savedAt': now.toIso8601String(), 'data': data}));
+      final value = await fetch();
+      if (isComplete(value)) corrected = value;
+    } on ApiException {
+      // The saved copy stays.
+    }
+    final reading = corrected == null ? saved.reading : SourceReading(value: corrected, savedAt: now);
+    if (!_isClosed) await _save(key, reading.savedAt!, encode(reading.value!), checkedAt: now);
+    return reading;
+  }
+
+  /// A copy that cannot be saved must not hide the answer it was made from.
+  Future<void> _save(String key, DateTime savedAt, Object data, {DateTime? checkedAt}) async {
+    try {
+      await _store.write(
+        key,
+        jsonEncode({'savedAt': savedAt.toIso8601String(), 'checkedAt': ?checkedAt?.toIso8601String(), 'data': data}),
+      );
     } on StorageException {
       // The next reading asks the service again.
     }
@@ -230,22 +269,36 @@ final class CloudPlantRepository implements PlantRepository {
     return !age.isNegative && age < limit;
   }
 
-  Future<SourceReading<T>?> _readSaved<T extends Object>(
-    String key,
-    T Function(List<Map<String, dynamic>>) decode,
-  ) async {
+  Future<_SavedCopy<T>?> _readSaved<T extends Object>(String key, T Function(List<Map<String, dynamic>>) decode) async {
     final raw = await _readRaw(key);
     if (raw == null) return null;
     try {
       return switch (jsonDecode(raw)) {
-        {'savedAt': final String savedAt, 'data': final List<dynamic> data} => SourceReading(
-          value: decode(data.whereType<Map<String, dynamic>>().toList()),
-          savedAt: DateTime.parse(savedAt),
-        ),
+        {'savedAt': final String savedAt, 'data': final List<dynamic> data} && final Map<String, dynamic> copy =>
+          _SavedCopy(
+            value: decode(data.whereType<Map<String, dynamic>>().toList()),
+            savedAt: DateTime.parse(savedAt),
+            checkedAt: DateTime.parse(switch (copy['checkedAt']) {
+              final String checkedAt => checkedAt,
+              _ => savedAt,
+            }),
+          ),
         _ => null,
       };
     } on FormatException {
       return null; // Damaged: it will be read and saved again.
     }
   }
+}
+
+final class _SavedCopy<T extends Object> {
+  const _SavedCopy({required this.value, required this.savedAt, required this.checkedAt});
+
+  final T value;
+  final DateTime savedAt;
+
+  /// When the service was last asked for corrections, whatever came of it.
+  final DateTime checkedAt;
+
+  SourceReading<T> get reading => SourceReading(value: value, savedAt: savedAt);
 }

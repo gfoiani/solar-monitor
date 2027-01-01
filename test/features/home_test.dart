@@ -271,6 +271,57 @@ void main() {
     expect(find.text('3,0 kW'), findsOneWidget);
   });
 
+  testWidgets('coming back to the app reads the history again', (tester) async {
+    final repository = FakePlantRepository(onPeriod: _reading);
+    await pumpApp(tester, settings: bothAccounts, repository: repository);
+    await tester.tap(find.text('Storico'));
+    await tester.pumpAndSettle();
+    repository.asked.clear();
+
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+
+    expect(repository.asked, contains(Period.day(DateTime(2026, 7, 14))));
+  });
+
+  testWidgets('coming back in another month moves history and savings to it', (tester) async {
+    var now = testNow;
+    final repository = FakePlantRepository(onPeriod: _reading);
+    await pumpApp(
+      tester,
+      settings: bothAccounts.withPrices(PriceList.single(const EnergyPrices(buy: 0.3, sell: 0.1))),
+      repository: repository,
+      now: () => now,
+    );
+    for (final tab in ['Storico', 'Risparmio']) {
+      await tester.tap(find.text(tab));
+      await tester.pumpAndSettle();
+    }
+
+    now = DateTime(2026, 8, 3, 9);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(find.textContaining('agosto 2026'), findsOneWidget);
+
+    await tester.tap(find.text('Storico'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 agosto 2026'), findsOneWidget);
+  });
+
   testWidgets('table numbers say what they are to a screen reader', (tester) async {
     await pumpApp(
       tester,

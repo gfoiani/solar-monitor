@@ -26,6 +26,7 @@ If they are not installed, carry on without them: the rules below still apply.
 Everything goes through `fvm` (Flutter 3.50.4, see `.fvmrc`).
 
 ```sh
+fvm dart format lib test tool            # 120 columns, set in analysis_options.yaml
 fvm flutter analyze
 fvm flutter test --coverage              # keep line coverage at 80% or more
 fvm dart run tool/probe.dart 2026-12-31  # reads the real plant, needs .env
@@ -38,7 +39,7 @@ fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phon
 |---|---|---|
 | `lib/core/api` | HTTP clients for SolarEdge and FoxESS | Compute energy or savings |
 | `lib/core/energy` | Merging, energy balance, savings: pure functions | Do I/O |
-| `lib/core/data` | Settings, saved readings, sample plant | Know about screens |
+| `lib/core/data` | Settings, saved readings, account check, sample plant | Know about screens |
 | `lib/core/diagnostics` | What the probe says about the plant | Do I/O |
 | `lib/storage` | Encrypted store (credentials) and plain store (readings) | Mix the two |
 | `lib/providers.dart`, `lib/account_actions.dart` | Riverpod wiring; changes that span settings, sessions and cache | Hold UI |
@@ -64,6 +65,11 @@ fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phon
   restarts, until the accounts are saved again.
 - **Copies of a different age are not joined as they are.** When one service fails, its saved
   copy may hold half a day. `withEvenCopies` drops the steps that were not over by then.
+- **A whole period is still checked for corrections**, once a day for 30 days after its end.
+  A failed or partial answer never replaces the whole copy.
+- **Energy is attributed panels first.** What was stored or sold came from the panels as far as
+  they produced it, the rest from the grid or the battery. So the shares on screen add up, and
+  bought energy that went through the battery counts as bought.
 - **Prices have a history.** Each holds from the first day of a month until the next one, the
   first also covers everything before, the last has no end. Savings are worked out month by
   month or day by day, never on the total of a period with today's price.

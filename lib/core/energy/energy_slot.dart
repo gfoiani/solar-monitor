@@ -19,6 +19,14 @@ final class EnergySlot {
   final double batteryCharge;
   final double batteryDischarge;
 
+  // What was sold or stored came first from the panels, and only the rest from the battery or
+  // the grid. Each is capped to what its source gave, because the meters can disagree.
+
+  double get soldFromSun => min(gridExport, production);
+  double get storedFromSun => min(batteryCharge, production - soldFromSun);
+  double get soldFromBattery => min(gridExport - soldFromSun, batteryDischarge);
+  double get storedFromGrid => min(batteryCharge - storedFromSun, gridImport);
+
   double get _balance => production + gridImport + batteryDischarge - gridExport - batteryCharge;
 
   double get consumption => max(0, _balance);

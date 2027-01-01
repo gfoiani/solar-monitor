@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'core/api/fox_ess/fox_ess_client.dart';
 import 'core/api/solar_edge/solar_edge_client.dart';
+import 'core/data/account_checker.dart';
 import 'core/data/app_settings.dart';
 import 'core/data/cloud_plant_repository.dart';
 import 'core/data/demo_plant_repository.dart';
@@ -15,7 +16,6 @@ import 'core/data/rejected_login_store.dart';
 import 'core/data/settings_store.dart';
 import 'core/energy/period.dart';
 import 'core/energy/prices.dart';
-import 'features/setup/account_checker.dart';
 import 'storage/platform_stores.dart';
 
 const _liveRefresh = Duration(minutes: 2);
@@ -30,7 +30,7 @@ final httpClientProvider = Provider<http.Client>((ref) {
 });
 
 final secureStoreProvider = Provider<KeyValueStore>((ref) => const SecureKeyValueStore());
-final cacheStoreProvider = Provider<KeyValueStore>((ref) => CacheKeyValueStore());
+final cacheStoreProvider = Provider<ReadingStore>((ref) => CacheKeyValueStore());
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 final accountCheckerProvider = Provider<AccountChecker>(
@@ -136,13 +136,28 @@ class PeriodNotifier extends Notifier<Period> {
   final bool _startsYesterday;
   late DateTime _date;
 
+  /// How far behind today the date stays as time goes by. Null when a date was chosen.
+  int? _daysBehind;
+
   DateTime get date => _date;
 
   @override
   Period build() {
     final now = ref.watch(clockProvider)();
-    _date = _startsYesterday ? Period.day(now).previous.start : now;
+    final daysBehind = _startsYesterday ? 1 : 0;
+    _daysBehind = daysBehind;
+    _date = _dateBehind(now, daysBehind);
     return Period.of(_initialKind, _date);
+  }
+
+  static DateTime _dateBehind(DateTime now, int days) => DateTime(now.year, now.month, now.day - days);
+
+  /// Time went by while the app was away: what was "this month" may now be the one before.
+  void catchUp() {
+    final daysBehind = _daysBehind;
+    if (daysBehind == null) return;
+    _date = _dateBehind(ref.read(clockProvider)(), daysBehind);
+    state = Period.of(state.kind, _date);
   }
 
   /// Moves to [period]: its date becomes today if it is going on, otherwise its start.
@@ -150,6 +165,7 @@ class PeriodNotifier extends Notifier<Period> {
     final now = ref.read(clockProvider)();
     final start = period.start.isBefore(firstDataDate) ? firstDataDate : period.start;
     _date = period.isOngoing(now) ? now : start;
+    _daysBehind = period.isOngoing(now) ? 0 : null;
     state = period;
   }
 
@@ -158,6 +174,7 @@ class PeriodNotifier extends Notifier<Period> {
   /// Opens the period that holds [date].
   void goTo(DateTime date) {
     _date = date;
+    _daysBehind = Period.day(date).isOngoing(ref.read(clockProvider)()) ? 0 : null;
     state = Period.of(state.kind, date);
   }
 }

@@ -1,10 +1,10 @@
 import 'package:http/http.dart' as http;
 
-import '../../core/api/fox_ess/fox_ess_client.dart';
-import '../../core/api/fox_ess/fox_ess_models.dart';
-import '../../core/api/solar_edge/solar_edge_client.dart';
-import '../../core/data/app_settings.dart';
-import '../../core/energy/period.dart';
+import '../api/fox_ess/fox_ess_client.dart';
+import '../api/fox_ess/fox_ess_models.dart';
+import '../api/solar_edge/solar_edge_client.dart';
+import '../energy/period.dart';
+import 'app_settings.dart';
 
 /// Tries the accounts before they are saved. Throws an `ApiException` when one fails.
 final class AccountChecker {

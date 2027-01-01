@@ -5,16 +5,18 @@ import 'prices.dart';
 
 /// What the energy cost, against what it would have cost without the plant.
 ///
-/// Energy only: fixed charges and the price of the plant are not included. The battery
-/// share assumes that the battery is charged with surplus production, which could have been
-/// sold, and that what it gives back would have been bought.
+/// Energy only: fixed charges and the price of the plant are not included. For the battery
+/// share, the production it stores could have been sold, the rest it stores was bought, and
+/// what it gives to the house would have been bought.
 final class Savings {
   const Savings._({required this.costWithoutPlant, required this.actualCost, required this.fromBattery});
 
   factory Savings.of(EnergySummary energy, EnergyPrices prices) => Savings._(
     costWithoutPlant: energy.consumption * prices.buy,
     actualCost: energy.gridImport * prices.buy - energy.gridExport * prices.sell,
-    fromBattery: energy.batteryDischarge * prices.buy - energy.batteryCharge * prices.sell,
+    fromBattery:
+        (energy.batteryDischarge - energy.soldFromBattery - energy.storedFromGrid) * prices.buy +
+        (energy.soldFromBattery - energy.storedFromSun) * prices.sell,
   );
 
   /// Gives every step of the period the price of its time. Null when the flows are unknown.
