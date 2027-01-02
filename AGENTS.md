@@ -73,6 +73,9 @@ fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phon
 - **Energy is attributed panels first.** What was stored or sold came from the panels as far as
   they produced it, the rest from the grid or the battery. So the shares on screen add up, and
   bought energy that went through the battery counts as bought.
+- **The battery inverter is not a saving.** It draws about 50 W, losses included, and that is in
+  the consumption worked out from the flows. The actual cost already holds it, the cost without the
+  plant must not: `inverterUse` takes it out of the savings, on the battery's side.
 - **Prices have a history.** Each holds from the first day of a month until the next one, the
   first also covers everything before, the last has no end. Savings are worked out month by
   month or day by day, never on the total of a period with today's price.

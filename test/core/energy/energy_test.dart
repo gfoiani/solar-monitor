@@ -249,6 +249,7 @@ void main() {
       final savings = Savings.of(
         EnergySummary.of([_slot(production: 6, gridExport: 2, charge: 3), _slot(gridImport: 1, discharge: 2)]),
         prices,
+        on: Duration.zero,
       );
 
       // Without the plant: buy 4 kWh. In fact: buy 1 and sell 2.
@@ -261,7 +262,11 @@ void main() {
     });
 
     test('charging the battery with bought energy saves nothing by itself', () {
-      final savings = Savings.of(EnergySummary.of([_slot(gridImport: 5, charge: 5), _slot(discharge: 5)]), prices);
+      final savings = Savings.of(
+        EnergySummary.of([_slot(gridImport: 5, charge: 5), _slot(discharge: 5)]),
+        prices,
+        on: Duration.zero,
+      );
 
       expect(savings.total, closeTo(0, 1e-9));
       expect(savings.fromBattery, closeTo(0, 1e-9));
@@ -269,15 +274,64 @@ void main() {
     });
 
     test('a battery that did nothing saves nothing, even when the meters disagree', () {
-      final savings = Savings.of(EnergySummary.of([_slot(production: 3, gridExport: 3.2)]), prices);
+      final savings = Savings.of(EnergySummary.of([_slot(production: 3, gridExport: 3.2)]), prices, on: Duration.zero);
 
       expect(savings.fromBattery, 0);
     });
 
     test('shows a loss when the battery gives back too little', () {
-      final savings = Savings.of(EnergySummary.of([_slot(production: 5, charge: 5)]), prices);
+      final savings = Savings.of(EnergySummary.of([_slot(production: 5, charge: 5)]), prices, on: Duration.zero);
 
       expect(savings.fromBattery, closeTo(-0.50, 1e-9));
+    });
+
+    test('does not count as saved what the inverter of the battery uses for itself', () {
+      // A day without sun: the house used 8.2 kWh of the 9.4 bought, and without the plant would have bought only those.
+      final savings = Savings.of(EnergySummary.of([_slot(gridImport: 9.4)]), prices, on: const Duration(hours: 24));
+
+      expect(savings.costWithoutPlant, closeTo(8.2 * 0.30, 1e-9));
+      expect(savings.actualCost, closeTo(9.4 * 0.30, 1e-9));
+      expect(savings.total, closeTo(-1.2 * 0.30, 1e-9));
+      expect(savings.fromPanels, closeTo(0, 1e-9), reason: 'the battery bears it');
+    });
+
+    test('an inverter that was off used nothing', () {
+      final savings = Savings.of(EnergySummary.of([_slot()]), prices, on: const Duration(hours: 24));
+
+      expect(savings.total, 0);
+    });
+
+    test('the inverter cannot use more than what was consumed', () {
+      final savings = Savings.of(
+        EnergySummary.of([_slot(production: 5, gridExport: 4.5)]),
+        prices,
+        on: const Duration(hours: 24),
+      );
+
+      expect(savings.costWithoutPlant, 0);
+    });
+
+    test('counts only the hours that have passed, up to the moment of the reading', () {
+      final month = Period.month(DateTime(2026, 7));
+      Savings savingsAt(DateTime now, {DateTime? readAt}) => Savings.over(
+        PeriodEnergy.merge(
+          month,
+          solar: [for (final d in month.buckets.take(2)) SiteEnergyReading(start: d, production: 0)],
+          fox: foxReport(length: 31, gridImport: 10, unknown: {for (var i = 2; i < 31; i++) i}),
+          now: now,
+          readAt: readAt,
+        ),
+        PriceList.single(prices),
+      )!;
+
+      // The whole of the 1st and half of the 2nd.
+      expect(savingsAt(DateTime(2026, 7, 2, 12)).total, closeTo(-1.8 * 0.30, 1e-9));
+      expect(
+        savingsAt(DateTime(2026, 7, 9), readAt: DateTime(2026, 7, 2, 12)).total,
+        closeTo(-1.8 * 0.30, 1e-9),
+        reason: 'an old copy knows nothing of the hours after it',
+      );
+      expect(savingsAt(DateTime(2026, 8)).total, closeTo(-2.4 * 0.30, 1e-9));
     });
   });
 

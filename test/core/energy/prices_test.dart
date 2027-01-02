@@ -14,13 +14,17 @@ void main() {
   final january = DateTime(2027);
   final history = PriceList.single(_old).withEntry(PriceEntry(from: january, prices: _new));
 
-  /// Every step makes 2 kWh and sells 1: the house uses 1.
+  /// Every step makes 101 kWh and sells 1: the house and the inverter use 100.
   PeriodEnergy energyOf(Period period) => PeriodEnergy.merge(
     period,
-    solar: [for (final b in period.buckets) SiteEnergyReading(start: b, production: 2)],
+    solar: [for (final b in period.buckets) SiteEnergyReading(start: b, production: 101)],
     fox: foxReport(length: period.length, gridExport: 1),
     now: DateTime(2028, 6),
   );
+
+  double inverterKwh(DateTime from, DateTime to) => 0.05 * to.difference(from).inHours;
+  final firstHalf = inverterKwh(DateTime(2026), DateTime(2026, 7));
+  final secondHalf = inverterKwh(DateTime(2026, 7), january);
 
   group('PriceList', () {
     test('a new price holds from its month on, and the earlier months keep the old one', () {
@@ -66,8 +70,10 @@ void main() {
     test('a year across a change uses each month its own price', () {
       final list = PriceList.single(_old).withEntry(PriceEntry(from: DateTime(2026, 7), prices: _new));
 
-      // Each month saves one kWh bought and earns one sold: 6 × 0.25 + 6 × 0.40.
-      expect(Savings.over(energyOf(Period.year(DateTime(2026))), list)?.total, closeTo(3.90, 1e-9));
+      expect(
+        Savings.over(energyOf(Period.year(DateTime(2026))), list)?.total,
+        closeTo((600 - firstHalf) * 0.20 + 6 * 0.05 + (600 - secondHalf) * 0.30 + 6 * 0.10, 1e-9),
+      );
     });
 
     test('adding a price does not change the months before it', () {
@@ -90,7 +96,10 @@ void main() {
           })
           .reduce((a, b) => a + b);
 
-      expect(byMonth, closeTo(181 * 0.25 + 184 * 0.40, 1e-9));
+      expect(
+        byMonth,
+        closeTo((18100 - firstHalf) * 0.20 + 181 * 0.05 + (18400 - secondHalf) * 0.30 + 184 * 0.10, 1e-9),
+      );
     });
 
     test('has nothing to say when the flows are unknown', () {

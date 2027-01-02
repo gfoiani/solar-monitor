@@ -155,7 +155,18 @@ void main() {
     final store = await pumpApp(
       tester,
       settings: bothAccounts,
-      repository: FakePlantRepository(onPeriod: _reading),
+      repository: FakePlantRepository(
+        onPeriod: (period) => PeriodReading(
+          solar: SourceReading(
+            savedAt: testNow,
+            value: [for (final b in period.buckets) SiteEnergyReading(start: b, production: 5)],
+          ),
+          fox: SourceReading(
+            savedAt: testNow,
+            value: foxReport(length: period.length, gridImport: 2, gridExport: 1),
+          ),
+        ),
+      ),
     );
     await tester.tap(find.text('Risparmio'));
     await tester.pumpAndSettle();
@@ -167,8 +178,9 @@ void main() {
     await tester.tap(find.text('Salva'));
     await tester.pumpAndSettle();
 
-    // July so far: 15 days, 1 kWh used each. Saved: 15 × (0.32 − 0.25 × 0.32 + 0.2 × 0.10).
-    expect(find.text('3,90 €'), findsOneWidget);
+    // July so far: 15 days, each with 4 kWh less to buy and 1 sold, without the 17.57 of the inverter.
+    expect(find.text('15,08 €'), findsOneWidget);
+    expect(find.textContaining('circa 1,2 kWh al giorno'), findsOneWidget);
     expect(store.keys, isNotEmpty);
   });
 
@@ -423,7 +435,7 @@ void main() {
     );
 
     expect(find.textContaining('capacità 10,4 kWh'), findsOneWidget);
-    expect(find.textContaining('circa'), findsNothing);
+    expect(find.textContaining(RegExp(r'circa .* di ')), findsNothing);
   });
 
   testWidgets('says when the capacity could not be read', (tester) async {

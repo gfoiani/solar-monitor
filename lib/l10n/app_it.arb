@@ -38,6 +38,14 @@
     }
   },
   "savingsNoteManyPrices": "È una stima sulla sola energia: ogni mese è calcolato con il prezzo che valeva allora. Non comprende le quote fisse della bolletta né il costo dell'impianto.",
+  "savingsNoteInverter": "L'inverter della batteria consuma circa {kwh} al giorno anche per sé. Senza impianto non li pagheresti, quindi non contano come risparmio.",
+  "@savingsNoteInverter": {
+    "placeholders": {
+      "kwh": {
+        "type": "String"
+      }
+    }
+  },
   "deleteAll": "Cancella tutti i dati",
   "deleteAllTitle": "Cancellare tutto?",
   "deleteAllConfirm": "Cancella",
@@ -398,6 +406,14 @@
   "fromSun": "Dal sole",
   "fromBattery": "Dalla batteria",
   "fromGrid": "Comprata dalla rete",
+  "useNoteInverter": "Comprende l'inverter della batteria, circa {kwh} al giorno.",
+  "@useNoteInverter": {
+    "placeholders": {
+      "kwh": {
+        "type": "String"
+      }
+    }
+  },
   "productionTitle": "L'energia dei pannelli",
   "productionHeadline": "è rimasta in casa (autoconsumo)",
   "@productionHeadline": {
