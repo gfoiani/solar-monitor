@@ -67,6 +67,7 @@ Future<InMemoryKeyValueStore> pumpApp(
   KeyValueStore? preferenceStore,
   List<Locale> phoneLocales = const [Locale('it', 'IT')],
   DateTime Function()? now,
+  Future<String> Function()? appVersion,
   double textScale = 1,
   Size size = const Size(400, 2400),
   bool settles = true,
@@ -88,6 +89,7 @@ Future<InMemoryKeyValueStore> pumpApp(
     preferenceStoreProvider.overrideWithValue(preferenceStore ?? InMemoryKeyValueStore()),
     clockProvider.overrideWithValue(now ?? () => testNow),
     httpClientProvider.overrideWithValue(client ?? MockClient((_) async => http.Response('', 500))),
+    appVersionProvider.overrideWith((_) => appVersion?.call() ?? Future.value('0.0.0')),
     if (repository != null) repositoryProvider.overrideWithValue(repository),
   ];
   await tester.pumpWidget(ProviderScope(retry: (_, _) => null, overrides: overrides, child: const SolarMonitorApp()));

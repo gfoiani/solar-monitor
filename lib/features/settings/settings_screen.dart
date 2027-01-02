@@ -71,6 +71,16 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(texts.deleteAll),
             onTap: () => confirmAndDeleteEverything(context, ref),
           ),
+          // Left out when it cannot be read: nothing depends on it.
+          if (ref.watch(appVersionProvider).value case final version?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              child: Text(
+                texts.appVersion(version),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
         ],
       ),
     );

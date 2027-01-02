@@ -24,6 +24,7 @@
   "savingsNoteManyPrices": "Es una estimación solo de la energía: cada mes se calcula con el precio que valía entonces. No incluye los cargos fijos de la factura ni el coste de la instalación.",
   "savingsNoteInverter": "El inversor de la batería consume unos {kwh} al día para sí mismo. Sin instalación no los pagarías, así que no cuentan como ahorro.",
   "deleteAll": "Borrar todos los datos",
+  "appVersion": "Versión {version}",
   "deleteAllTitle": "¿Borrar todo?",
   "deleteAllConfirm": "Borrar",
   "deleteAllBody": "De este teléfono desaparecen las credenciales, los precios y los datos guardados. Tus cuentas de SolarEdge y FoxESS no cambian.",
