@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/energy/energy_summary.dart';
+import '../core/energy/inverter_use.dart';
 import '../core/energy/period.dart';
 import '../core/energy/period_energy.dart';
 import '../l10n/app_localizations.dart';
@@ -134,17 +135,25 @@ class _UseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final texts = Formats.of(context).texts;
+    final formats = Formats.of(context);
+    final texts = formats.texts;
     final colors = EnergyColors.of(context);
     return SectionCard(
       title: texts.useTitle,
-      child: ShareBar(
-        headline: texts.useHeadline,
-        kept: [
-          SharePart(label: texts.fromSun, kwh: summary.usedDirectly, color: colors.sun),
-          SharePart(label: texts.fromBattery, kwh: summary.batteryUsed, color: colors.battery),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          ShareBar(
+            headline: texts.useHeadline,
+            kept: [
+              SharePart(label: texts.fromSun, kwh: summary.usedDirectly, color: colors.sun),
+              SharePart(label: texts.fromBattery, kwh: summary.batteryUsed, color: colors.battery),
+            ],
+            left: SharePart(label: texts.fromGrid, kwh: summary.boughtForHome, color: colors.grid),
+          ),
+          Text(texts.useNoteInverter(formats.kwh(inverterKwhPerDay)), style: Theme.of(context).textTheme.bodySmall),
         ],
-        left: SharePart(label: texts.fromGrid, kwh: summary.boughtForHome, color: colors.grid),
       ),
     );
   }

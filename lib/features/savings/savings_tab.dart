@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/energy/currency.dart';
+import '../../core/energy/inverter_use.dart';
 import '../../core/energy/period.dart';
 import '../../core/energy/prices.dart';
 import '../../core/energy/savings.dart';
@@ -110,6 +111,8 @@ class _SavingsCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(_note(formats), style: text.bodySmall),
+          const SizedBox(height: 8),
+          Text(texts.savingsNoteInverter(formats.kwh(inverterKwhPerDay)), style: text.bodySmall),
         ],
       ),
     );

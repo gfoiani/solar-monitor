@@ -19,7 +19,7 @@ AppSettings _with(PriceList prices) =>
 PeriodReading _reading(Period period) => PeriodReading(
   solar: SourceReading(
     savedAt: testNow,
-    value: [for (final b in period.buckets) SiteEnergyReading(start: b, production: 2)],
+    value: [for (final b in period.buckets) SiteEnergyReading(start: b, production: 5)],
   ),
   fox: SourceReading(
     savedAt: testNow,
@@ -66,10 +66,11 @@ void main() {
     await _tap(tester, find.byTooltip('Indietro'));
     await _tap(tester, find.byTooltip('Indietro'));
     await _tap(tester, find.text('Risparmio'));
-    // 15 days of July at the new price, then 30 of June at the old one.
-    expect(find.text('6,00 €'), findsWidgets);
+    // 15 days of July at the new price, then 30 of June at the old one. Each day uses 4 kWh,
+    // 1.2 of them in the inverter, and sells one.
+    expect(find.text('14,23 €'), findsOneWidget);
     await _tap(tester, find.byTooltip('Precedente'));
-    expect(find.text('7,50 €'), findsWidgets);
+    expect(find.text('18,30 €'), findsOneWidget);
   });
 
   testWidgets('says where to read each price', (tester) async {

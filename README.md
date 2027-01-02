@@ -148,6 +148,9 @@ I prezzi servono solo per il risparmio: puoi inserirli anche dopo.
 - **I valori «in questo momento» sono indicativi**, perché i due servizi si aggiornano in momenti diversi.
 - **Il risparmio è una stima sulla sola energia:** non comprende le quote fisse della bolletta né il costo
   dell'impianto.
+- **L'inverter della batteria è stimato:** consuma circa 1,2 kWh al giorno anche per sé. L'app li comprende nel consumo
+  e li toglie dal risparmio, perché senza impianto non li pagheresti. FoxESS non dà questo dato: la stima viene dalle
+  potenze misurate su un solo impianto in 24 giorni, e con un altro inverter può cambiare.
 
 ## Problemi e suggerimenti
 

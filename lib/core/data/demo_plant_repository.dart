@@ -4,6 +4,7 @@ import '../api/fox_ess/fox_ess_models.dart';
 import '../api/solar_edge/site_energy_reading.dart';
 import '../energy/energy_slot.dart';
 import '../energy/energy_summary.dart';
+import '../energy/inverter_use.dart';
 import '../energy/period.dart';
 import 'plant_repository.dart';
 
@@ -119,7 +120,7 @@ final class DemoPlantRepository implements PlantRepository {
       final stored = (hours.lastOrNull?.level ?? startLevel) * _batteryKwh;
       final fromNoon = (hour - _solarNoon).abs() / halfDaylight;
       final production = fromNoon < 1 ? _peakKw * season * weather * cos(pi / 2 * fromNoon) : 0.0;
-      final balance = production - _homeUse[hour];
+      final balance = production - _homeUse[hour] - inverterKw;
       final charge = min(max(0.0, balance), min(_batteryKw, _batteryKwh - stored));
       final discharge = min(max(0.0, -balance), min(_batteryKw, max(0.0, stored - _minLevel * _batteryKwh)));
       final slot = EnergySlot(
