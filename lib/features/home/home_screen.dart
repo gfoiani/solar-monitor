@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../history/history_tab.dart';
+import '../plant/plant_tab.dart';
 import '../savings/savings_tab.dart';
 import '../settings/settings_screen.dart';
 import '../setup/setup_screen.dart';
@@ -12,7 +13,8 @@ import '../today/today_tab.dart';
 enum _Tab {
   today(Icons.wb_sunny_outlined),
   history(Icons.bar_chart),
-  savings(Icons.savings_outlined);
+  savings(Icons.savings_outlined),
+  plant(Icons.solar_power_outlined);
 
   const _Tab(this.icon);
 
@@ -22,6 +24,7 @@ enum _Tab {
     today => texts.tabToday,
     history => texts.tabHistory,
     savings => texts.tabSavings,
+    plant => texts.tabPlant,
   };
 }
 
@@ -46,8 +49,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ref.invalidate(batteryCapacityProvider);
         // Every period: the saved copies spare the calls for those that cannot have changed.
         ref.invalidate(periodProvider);
+        ref.invalidate(plantDetailsProvider);
+        ref.invalidate(panelsProvider);
+        ref.invalidate(productionHistoryProvider);
         ref.read(historyPeriodProvider.notifier).catchUp();
         ref.read(savingsPeriodProvider.notifier).catchUp();
+        ref.read(panelsPeriodProvider.notifier).catchUp();
       },
     );
   }
@@ -83,6 +90,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               _Tab.today => const TodayTab(),
               _Tab.history => const HistoryTab(),
               _Tab.savings => const SavingsTab(),
+              _Tab.plant => const PlantTab(),
             },
           ),
         ],

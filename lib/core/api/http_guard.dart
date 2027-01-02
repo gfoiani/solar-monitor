@@ -45,3 +45,12 @@ Map<String, dynamic> decodeObject(ApiService service, http.Response response) {
   }
   throw ResponseApiException(service, ApiFailure.unrecognizedAnswer);
 }
+
+/// For an answer worth having but not needed: null when it cannot be had.
+Future<T?> orNull<T extends Object>(Future<T?> answer) async {
+  try {
+    return await answer;
+  } on ApiException {
+    return null;
+  }
+}

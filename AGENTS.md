@@ -76,6 +76,9 @@ fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phon
 - **The battery inverter is not a saving.** It draws about 50 W, losses included, and that is in
   the consumption worked out from the flows. The actual cost already holds it, the cost without the
   plant must not: `inverterUse` takes it out of the savings, on the battery's side.
+- **A green mark needs an answer.** Say that all is well only when the service said so: an unknown
+  number of faults, or a panel without data, is not "no problems". A saved copy never shows a state.
+- **Plant details never show serial numbers or the address**, and the models do not hold them.
 - **Prices have a history.** Each holds from the first day of a month until the next one, the
   first also covers everything before, the last has no end. Savings are worked out month by
   month or day by day, never on the total of a period with today's price.
@@ -123,6 +126,11 @@ Checked on real accounts on 1 January 2027, for day, week, month, year and live 
   the month report, and uses the hours only for the chart.
 - The second FoxESS sensor (CT2) does follow the panels, but FoxESS leaves it out of its own
   production and consumption. That is why its app shows 0 production.
+- SolarEdge leaves the panels out of the layout unless asked with `include-optimizers=true`.
+- Its monthly history reads 0, not `null`, before `productionDataAvailableFrom`.
+- FoxESS sends 0 for what it does not measure, such as the battery health, and some numbers as text.
+- Over a year the panels stay within a tenth of the middle one, in December within a fifth, because of
+  shade: `weakPanelFrom` is a quarter.
 
 Still to check:
 

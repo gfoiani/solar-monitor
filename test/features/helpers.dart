@@ -9,7 +9,9 @@ import 'package:solar_monitor/core/data/app_settings.dart';
 import 'package:solar_monitor/core/data/key_value_store.dart';
 import 'package:solar_monitor/core/data/plant_repository.dart';
 import 'package:solar_monitor/core/data/settings_store.dart';
+import 'package:solar_monitor/core/energy/panel_comparison.dart';
 import 'package:solar_monitor/core/energy/period.dart';
+import 'package:solar_monitor/core/energy/production_history.dart';
 import 'package:solar_monitor/providers.dart';
 
 /// Wednesday 15 July 2026, 15:20.
@@ -21,13 +23,23 @@ const bothAccounts = AppSettings(
 );
 
 class FakePlantRepository implements PlantRepository {
-  FakePlantRepository({required this.onPeriod, this.liveReading = _noLive, this.capacity = const SourceReading()});
+  FakePlantRepository({
+    required this.onPeriod,
+    this.liveReading = _noLive,
+    this.capacity = const SourceReading(),
+    this.plantDetails = const PlantDetails(solar: SourceReading(), battery: SourceReading()),
+    this.onPanels,
+    this.history = const SourceReading(),
+  });
 
   static const _noLive = LiveReading(solar: SourceReading(), fox: SourceReading());
 
   PeriodReading Function(Period period) onPeriod;
   LiveReading liveReading;
   SourceReading<double> capacity;
+  PlantDetails plantDetails;
+  SourceReading<List<PanelEnergy>> Function(Period period)? onPanels;
+  SourceReading<ProductionHistory> history;
   final List<Period> asked = [];
 
   @override
@@ -41,6 +53,16 @@ class FakePlantRepository implements PlantRepository {
 
   @override
   Future<SourceReading<double>> batteryCapacity() async => capacity;
+
+  @override
+  Future<PlantDetails> details() async => plantDetails;
+
+  @override
+  Future<SourceReading<List<PanelEnergy>>> panels(Period period) async =>
+      onPanels?.call(period) ?? const SourceReading();
+
+  @override
+  Future<SourceReading<ProductionHistory>> productionHistory() async => history;
 }
 
 /// A store that can be told to fail, as the Android Keystore sometimes does.

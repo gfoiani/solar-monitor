@@ -1,15 +1,23 @@
 import 'package:http/http.dart' as http;
 
 import '../../energy/daylight.dart';
+import '../../energy/panel_comparison.dart';
 import '../../energy/period.dart';
+import '../../energy/production_history.dart';
 import '../api_exception.dart';
 import '../http_guard.dart';
 import '../sources.dart';
+import 'monthly_energy.dart';
 import 'rejection_memory.dart';
 import 'site_energy_reading.dart';
 import 'solar_edge_login.dart';
+import 'solar_layout.dart';
+import 'solar_plant.dart';
 
 const _service = ApiService.solarEdge;
+// It changes only when the plant does.
+const _layoutFreshFor = Duration(hours: 1);
+
 const _sessionLifetime = Duration(hours: 1);
 
 // How long to leave alone a login or a page that failed in a way time rarely fixes.
@@ -18,6 +26,7 @@ const _pauseAfterFailure = Duration(minutes: 30);
 // Long enough not to send the password at every refresh, short enough for a weak signal.
 const _pauseAfterLostAnswer = Duration(minutes: 5);
 const _denied = AuthApiException(_service, ApiFailure.noAccess);
+const _unrecognized = ResponseApiException(_service, ApiFailure.unrecognizedAnswer);
 const _measurementTypes = [
   'production',
   'consumption',
@@ -52,6 +61,8 @@ final class SolarEdgeClient implements SolarSource {
   AuthApiException? _rejection;
   ({ApiException error, DateTime until})? _loginPause;
   final Map<String, DateTime> _deniedUntil = {};
+  ({SolarLayout layout, DateTime readAt})? _layout;
+  Future<SolarLayout>? _pendingLayout;
 
   /// Energy of [period], step by step. Without a SolarEdge meter only production is known.
   @override
@@ -61,19 +72,16 @@ final class SolarEdgeClient implements SolarSource {
       PeriodKind.week || PeriodKind.month => ('energy', 'days'),
       PeriodKind.year => ('energy', 'months'),
     };
-    final now = _now();
-    final lastDay = DateTime(period.end.year, period.end.month, period.end.day - 1);
     final json = await _get('/services/dashboard/$endpoint/sites/$_siteId', {
       'chart-time-unit': unit,
-      'start-date': _isoDate(period.start),
-      'end-date': _isoDate(period.isOngoing(now) ? now : lastDay),
+      ..._datesOf(period),
       'measurement-types': _measurementTypes,
     });
     // The energy endpoint nests the same list under "chart".
     final measurements = switch (json) {
       {'measurements': final List<dynamic> list} => list,
       {'chart': {'measurements': final List<dynamic> list}} => list,
-      _ => throw const ResponseApiException(_service, ApiFailure.unrecognizedAnswer),
+      _ => throw _unrecognized,
     };
     return List.unmodifiable(
       measurements
@@ -91,6 +99,75 @@ final class SolarEdgeClient implements SolarSource {
       final num watts => watts / 1000,
       _ => isDarkHour(_now()) ? 0 : null,
     };
+  }
+
+  /// Only the first page is needed: what the others would have said stays unknown when they
+  /// fail. They are asked together, so that pages off limits cost one login between them.
+  @override
+  Future<SolarPlant> plant() async {
+    final details = await _get('/services/dashboard/site-details/$_siteId/details', const {});
+    final (layout, communication, alerts, benefits) = await (
+      orNull(_readLayout()),
+      orNull(_get('/services/dashboard/site-details/$_siteId/communication', const {})),
+      orNull(_get('/services/dashboard/alerts/sites/$_siteId', const {})),
+      orNull(_get('/services/dashboard/environmental-benefits/sites/$_siteId', const {})),
+    ).wait;
+    return SolarPlant(
+      peakPowerKw: readNumber(details['peakPower']),
+      installedOn: readDay(details['installationDate']),
+      panelCount: layout?.panelCount,
+      panelModel: layout?.panelModel,
+      inverters: layout?.inverters ?? const [],
+      isOnline: switch (communication?['connectivityStatus']) {
+        final String status => status == 'ONLINE',
+        _ => null,
+      },
+      alertCount: readNumber(alerts?['totalAlertsCount'])?.toInt(),
+      co2SavedKg: benefits?['internationalSystemUnit'] == 'metric'
+          ? readNumber(benefits?['lifetimeCO2EmissionSaved'])
+          : null,
+    );
+  }
+
+  @override
+  Future<List<PanelEnergy>> panels(Period period) async {
+    final layout = await _readLayout();
+    if (layout.inverterSerials.isEmpty || layout.panelCount == null) return const [];
+    final json = await _get('/services/layout/energy/site/$_siteId/by-inverter', {
+      ..._datesOf(period),
+      'inverter-serials': layout.inverterSerials,
+    });
+    return switch (json['inverters']) {
+      final List<dynamic> inverters => layout.panelsFrom(inverters),
+      _ => throw _unrecognized,
+    };
+  }
+
+  @override
+  Future<ProductionHistory> productionHistory() async {
+    final monthly = await _get('/services/dashboard/comparative-energy/$_siteId/monthly', const {});
+    final availability = await _get('/services/dashboard/data-availability/sites/$_siteId', const {});
+    return historyFrom(monthly, availability) ?? (throw _unrecognized);
+  }
+
+  /// Plant and panels both need it: asked together, they share one answer.
+  Future<SolarLayout> _readLayout() async {
+    if (_layout case (:final layout, :final readAt) when _now().difference(readAt) < _layoutFreshFor) return layout;
+    return _pendingLayout ??= _askLayout().whenComplete(() => _pendingLayout = null);
+  }
+
+  Future<SolarLayout> _askLayout() async {
+    final json = await _get('/services/layout/logical/generic/v2/site/$_siteId', const {'include-optimizers': 'true'});
+    final layout = SolarLayout.fromJson(json) ?? (throw _unrecognized);
+    _layout = (layout: layout, readAt: _now());
+    return layout;
+  }
+
+  /// Never asks for the future.
+  Map<String, String> _datesOf(Period period) {
+    final now = _now();
+    final lastDay = DateTime(period.end.year, period.end.month, period.end.day - 1);
+    return {'start-date': _isoDate(period.start), 'end-date': _isoDate(period.isOngoing(now) ? now : lastDay)};
   }
 
   Future<Map<String, dynamic>> _get(String path, Map<String, Object> query) async {

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Names and units, the same in every language.
-const _allowed = {'SolarEdge', 'FoxESS', 'Solar Monitor', 'kWh', 'kW', '/kWh', '(kWh)'};
+const _allowed = {'SolarEdge', 'FoxESS', 'Solar Monitor', 'kWh', 'kW', '/kWh', '(kWh)', 'kg'};
 
 /// Codes that nobody reads on screen.
 const _codes = {

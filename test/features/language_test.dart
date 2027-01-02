@@ -1,4 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:solar_monitor/features/history/years_card.dart';
+import 'package:solar_monitor/core/energy/production_history.dart';
+import 'package:solar_monitor/core/energy/panel_comparison.dart';
+import 'package:solar_monitor/core/api/solar_edge/solar_plant.dart';
+import 'package:solar_monitor/core/api/fox_ess/battery_plant.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_monitor/core/api/solar_edge/site_energy_reading.dart';
 import 'package:solar_monitor/core/data/app_language.dart';
@@ -34,6 +39,42 @@ class _UnreadableStore extends InMemoryKeyValueStore {
 
 void main() {
   final repository = FakePlantRepository(onPeriod: _reading);
+
+  // The longest sentences of the plant and of the comparisons.
+  final troubledPlant = FakePlantRepository(
+    onPeriod: _reading,
+    plantDetails: PlantDetails(
+      solar: SourceReading(
+        savedAt: testNow,
+        value: const SolarPlant(
+          peakPowerKw: 5.25,
+          panelCount: 4,
+          panelModel: 'Mono 400 W (Half Cut 4 Full Black)',
+          alertCount: 12,
+        ),
+      ),
+      battery: SourceReading(
+        savedAt: testNow,
+        value: const BatteryPlant(status: FoxStatus.fault),
+      ),
+    ),
+    onPanels: (_) => SourceReading(
+      savedAt: testNow,
+      value: [
+        for (final (i, kwh) in [1000.0, 1000.0, 1000.0, 500.0].indexed) PanelEnergy(name: '1.0.${i + 1}', kwh: kwh),
+      ],
+    ),
+    history: SourceReading(
+      savedAt: testNow,
+      value: ProductionHistory(
+        since: DateTime(2024, 9, 25),
+        months: {
+          for (final year in [2024, 2025, 2026])
+            for (var month = 1; month <= 12; month++) DateTime(year, month): 1000,
+        },
+      ),
+    ),
+  );
 
   testWidgets('speaks the language of the phone', (tester) async {
     await pumpApp(tester, settings: bothAccounts, repository: repository, phoneLocales: const [Locale('de', 'DE')]);
@@ -137,15 +178,23 @@ void main() {
           foxEss: bothAccounts.foxEss,
           prices: PriceList.single(const EnergyPrices(buy: 0.2, sell: 0.1)),
         ),
-        repository: repository,
+        repository: troubledPlant,
         phoneLocales: locales,
         textScale: 2,
         size: small,
       );
-      for (final tab in [Icons.bar_chart, Icons.savings_outlined]) {
+      for (final tab in [Icons.bar_chart, Icons.savings_outlined, Icons.solar_power_outlined]) {
         await tester.tap(find.byIcon(tab));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '$tab');
+        if (tab != Icons.bar_chart) continue;
+        // The last of day, week, month and year.
+        final kinds = find.descendant(of: find.byType(SegmentedButton<PeriodKind>), matching: find.byType(TextButton));
+        for (final index in [2, 3]) {
+          await scrollAndTap(tester, kinds.at(index));
+          expect(find.byType(YearsCard), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'kind $index');
+        }
       }
       for (final page in [
         Icons.link,

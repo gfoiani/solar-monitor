@@ -9,6 +9,8 @@ import '../l10n/app_localizations.dart';
 // From here on decimals are noise.
 const _wholeFrom = 100;
 
+const _exactDecimals = 2;
+
 // Bills carry prices up to the sixth.
 const _priceDecimals = 6;
 
@@ -40,6 +42,25 @@ final class Formats {
       value == null ? texts.unknown : '${number(value, value.abs() >= _wholeFrom ? 0 : 1)} kWh';
 
   String kw(double? value) => value == null ? texts.unknown : '${number(value, 1)} kW';
+
+  /// A figure of the plant, as its data sheet gives it: 5,25 kW but 3 kW.
+  String exactKw(double? value) => value == null ? texts.unknown : '${_exact(value)} kW';
+
+  String exactKwh(double? value) => value == null ? texts.unknown : '${_exact(value)} kWh';
+
+  String _exact(double value) =>
+      _plainSpaces((NumberFormat.decimalPattern(_locale)..maximumFractionDigits = _exactDecimals).format(value));
+
+  /// How much more or less, always with its sign: +4%.
+  String change(double ratio) {
+    final percent = (ratio * 100).round();
+    final sign = switch (percent) {
+      0 => '',
+      > 0 => '+',
+      _ => _minus,
+    };
+    return '$sign${wholePercent(percent.abs())}';
+  }
 
   String percent(double? ratio) =>
       ratio == null ? texts.unknown : _plainSpaces(NumberFormat.percentPattern(_locale).format(ratio));
@@ -135,6 +156,8 @@ final class Formats {
   String time(DateTime time) => DateFormat('HH:mm', _locale).format(time);
 
   String dayTime(DateTime time) => texts.dayTime(dayMonth(time), this.time(time));
+
+  String date(DateTime? date) => date == null ? texts.unknown : DateFormat.yMMMMd(_locale).format(date);
 
   String dayMonth(DateTime date) => DateFormat.MMMMd(_locale).format(date);
 }

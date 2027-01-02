@@ -20,8 +20,10 @@ import 'core/data/settings_store.dart';
 import 'core/data/theme_choice.dart';
 import 'core/data/theme_store.dart';
 import 'core/energy/currency.dart';
+import 'core/energy/panel_comparison.dart';
 import 'core/energy/period.dart';
 import 'core/energy/prices.dart';
+import 'core/energy/production_history.dart';
 import 'storage/platform_stores.dart';
 
 const _liveRefresh = Duration(minutes: 2);
@@ -161,6 +163,16 @@ final batteryCapacityProvider = FutureProvider<SourceReading<double>>(
   (ref) => ref.watch(repositoryProvider).batteryCapacity(),
 );
 
+final plantDetailsProvider = FutureProvider.autoDispose<PlantDetails>((ref) => ref.watch(repositoryProvider).details());
+
+final panelsProvider = FutureProvider.autoDispose.family<SourceReading<List<PanelEnergy>>, Period>(
+  (ref, period) => ref.watch(repositoryProvider).panels(period),
+);
+
+final productionHistoryProvider = FutureProvider.autoDispose<SourceReading<ProductionHistory>>(
+  (ref) => ref.watch(repositoryProvider).productionHistory(),
+);
+
 /// Only while the app is in front: a phone in a pocket must not spend the daily quota.
 void _refreshEvery(Ref ref, Duration interval) {
   final timer = Timer.periodic(interval, (_) {
@@ -173,17 +185,22 @@ void _refreshEvery(Ref ref, Duration interval) {
 // ---- Selections that outlive a tab ---------------------------------------------------
 
 final historyPeriodProvider = NotifierProvider<PeriodNotifier, Period>(
-  () => PeriodNotifier(PeriodKind.day, startsYesterday: true),
+  () => PeriodNotifier(PeriodKind.day, daysBehind: 1),
 );
 final savingsPeriodProvider = NotifierProvider<PeriodNotifier, Period>(() => PeriodNotifier(PeriodKind.month));
+
+/// A month behind, so that the year or the month it opens on is never one just begun.
+final panelsPeriodProvider = NotifierProvider<PeriodNotifier, Period>(
+  () => PeriodNotifier(PeriodKind.year, daysBehind: 30),
+);
 
 /// The period on screen, and the [date] it was chosen for. Without the date, a month seen by
 /// week and then by month again could become the month before.
 class PeriodNotifier extends Notifier<Period> {
-  PeriodNotifier(this._initialKind, {this._startsYesterday = false});
+  PeriodNotifier(this._initialKind, {int daysBehind = 0}) : _startsBehind = daysBehind;
 
   final PeriodKind _initialKind;
-  final bool _startsYesterday;
+  final int _startsBehind;
   late DateTime _date;
 
   /// How far behind today the date stays as time goes by. Null when a date was chosen.
@@ -194,9 +211,8 @@ class PeriodNotifier extends Notifier<Period> {
   @override
   Period build() {
     final now = ref.watch(clockProvider)();
-    final daysBehind = _startsYesterday ? 1 : 0;
-    _daysBehind = daysBehind;
-    _date = _dateBehind(now, daysBehind);
+    _daysBehind = _startsBehind;
+    _date = _dateBehind(now, _startsBehind);
     return Period.of(_initialKind, _date);
   }
 

@@ -2,13 +2,17 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solar_monitor/core/api/api_exception.dart';
+import 'package:solar_monitor/core/api/fox_ess/battery_plant.dart';
 import 'package:solar_monitor/core/api/fox_ess/fox_ess_models.dart';
 import 'package:solar_monitor/core/api/solar_edge/site_energy_reading.dart';
+import 'package:solar_monitor/core/api/solar_edge/solar_plant.dart';
 import 'package:solar_monitor/core/data/cloud_plant_repository.dart';
 import 'package:solar_monitor/core/data/demo_plant_repository.dart';
 import 'package:solar_monitor/core/data/key_value_store.dart';
+import 'package:solar_monitor/core/energy/panel_comparison.dart';
 import 'package:solar_monitor/core/energy/period.dart';
 import 'package:solar_monitor/core/energy/period_energy.dart';
+import 'package:solar_monitor/core/energy/production_history.dart';
 
 import '../../fixtures.dart';
 
@@ -45,6 +49,28 @@ class FakeSolar implements SolarSource {
 
   @override
   Future<double?> livePower() async => failure == null ? 1.5 : throw failure!;
+
+  int detailCalls = 0;
+  SolarPlant plantAnswer = const SolarPlant(peakPowerKw: 5.25);
+  List<PanelEnergy> panelsAnswer = const [PanelEnergy(name: '1.0.1', kwh: 30)];
+
+  @override
+  Future<SolarPlant> plant() async {
+    detailCalls++;
+    return failure == null ? plantAnswer : throw failure!;
+  }
+
+  @override
+  Future<List<PanelEnergy>> panels(Period period) async {
+    detailCalls++;
+    return failure == null ? panelsAnswer : throw failure!;
+  }
+
+  @override
+  Future<ProductionHistory> productionHistory() async {
+    detailCalls++;
+    return failure == null ? ProductionHistory(since: DateTime(2025), months: {DateTime(2025): 100}) : throw failure!;
+  }
 }
 
 class FakeFox implements BatterySource {
@@ -76,6 +102,10 @@ class FakeFox implements BatterySource {
 
   @override
   Future<FoxLive> live() async => FoxLive(batteryLevel: 50, time: liveTime);
+
+  @override
+  Future<BatteryPlant> plant() async =>
+      capacityFailure == null ? const BatteryPlant(cycles: 321) : throw capacityFailure!;
 }
 
 void main() {

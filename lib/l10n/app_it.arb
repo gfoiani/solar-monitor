@@ -433,6 +433,99 @@
   "@sold": {
     "description": "Said of energy. Named also in sellSteps."
   },
+  "tabPlant": "Impianto",
+  "plantStatus": "Stato",
+  "statusAllGood": "In linea, nessun avviso",
+  "statusOnline": "In linea",
+  "statusOffline": "Non in linea: i dati potrebbero essere fermi",
+  "statusSolarAlerts": "{count, plural, =1{Un avviso aperto} other{{count} avvisi aperti}}: guarda nell'app mySolarEdge",
+  "@statusSolarAlerts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusBatteryFault": "Segnala un guasto: guarda nell'app FoxCloud",
+  "installedPower": "Potenza installata",
+  "installedOn": "Data di installazione",
+  "inverter": "Inverter",
+  "co2Saved": "CO₂ evitata, secondo SolarEdge",
+  "capacity": "Capacità",
+  "modules": "Moduli",
+  "cycles": "Cicli di carica",
+  "minCharge": "Carica minima",
+  "detailsUnavailable": "Per ora questi dati non sono disponibili.",
+  "detailsNoSolar": "SolarEdge non è collegato: mancano i dati dei pannelli.",
+  "detailsNoFox": "FoxESS non è collegato: mancano i dati della batteria.",
+  "comparePanels": "Confronto tra i pannelli",
+  "panelsAlike": "Nessun pannello è molto sotto gli altri.",
+  "panelsWeak": "{count, plural, =1{Un pannello produce} other{{count} pannelli producono}} almeno il {percent} in meno di quello medio. Può essere ombra, sporco o un guasto: se succede anche d'estate, fai controllare l'impianto.",
+  "@panelsWeak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "panelsUnknown": "{count, plural, =1{Di un pannello} other{Di {count} pannelli}} mancano i dati: se succede anche nei prossimi giorni, fai controllare l'impianto.",
+  "@panelsUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelIsWeak": "Molto sotto gli altri",
+  "@panelIsWeak": {
+    "description": "Read aloud next to the name of a panel."
+  },
+  "panelsNote": "La percentuale è la differenza dal pannello medio. I numeri sono le posizioni usate da SolarEdge. D'inverno le ombre sono più lunghe: guarda anche l'anno intero.",
+  "panelsTooLittle": "Troppo poca energia per un confronto in questo periodo: scegline un altro.",
+  "panelsUnavailable": "Per ora il confronto tra i pannelli non è disponibile.",
+  "productionByYear": "Produzione negli anni",
+  "yearsMore": "{percent} in più rispetto al {year}",
+  "@yearsMore": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearsLess": "{percent} in meno rispetto al {year}",
+  "@yearsLess": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearsSame": "Come nel {year}",
+  "@yearsSame": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearPartial": "dati incompleti",
+  "@yearPartial": {
+    "description": "Said of a year, next to it."
+  },
+  "yearOngoing": "finora",
+  "@yearOngoing": {
+    "description": "Said of the current year, next to it."
+  },
+  "yearsUnavailable": "Per ora il confronto tra gli anni non è disponibile.",
   "solarUnavailable": "Per ora la produzione non è disponibile.",
   "foxUnavailable": "Per ora consumi, rete e batteria non sono disponibili.",
   "solarNotConnected": "SolarEdge non è collegato: la produzione non è disponibile.",

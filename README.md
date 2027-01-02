@@ -9,9 +9,9 @@ Portuguese and Italian. This page is in Italian; build instructions are in [Engl
 **[Scarica l'ultima versione](https://github.com/gfoiani/solar-monitor/releases/latest)** · [Installazione](#installazione) ·
 [Quando serve](#quando-serve) · [Privacy](#privacy-e-sicurezza) · [Limiti](#limiti)
 
-| Oggi | Storico | Dove va l'energia | Risparmio |
-|---|---|---|---|
-| ![Scheda Oggi: pannelli in produzione, batteria al 100%, energia venduta alla rete](docs/images/oggi.png) | ![Scheda Storico: grafico di produzione e consumo del mese](docs/images/storico.png) | ![Quote di energia da sole, batteria e rete](docs/images/energia.png) | ![Scheda Risparmio: euro risparmiati nel mese](docs/images/risparmio.png) |
+| Oggi | Storico | Dove va l'energia | Risparmio | Impianto |
+|---|---|---|---|---|
+| ![Scheda Oggi: pannelli in produzione, batteria al 100%, energia venduta alla rete](docs/images/oggi.png) | ![Scheda Storico: grafico di produzione e consumo del mese](docs/images/storico.png) | ![Quote di energia da sole, batteria e rete](docs/images/energia.png) | ![Scheda Risparmio: euro risparmiati nel mese](docs/images/risparmio.png) | ![Scheda Impianto: stato e dati di pannelli e batteria](docs/images/impianto.png) |
 
 *Le schermate usano i dati di esempio inclusi nell'app.*
 
@@ -34,9 +34,13 @@ Nessuna delle due può dirti quanto consumi e quanto risparmi. Solar Monitor leg
   propria o della rete. Sotto trovi la potenza di pannelli, casa e rete e la carica della batteria.
 - **Storico:** produzione e consumo per giorno, settimana, mese e anno, con le quote di energia che vengono dal sole,
   dalla batteria e dalla rete. Tocca una barra del grafico per leggerne i valori e ritoccala per tornare al grafico
-  intero; tocca il nome di una serie per nasconderla o mostrarla.
+  intero; tocca il nome di una serie per nasconderla o mostrarla. Mese e anno hanno anche il confronto con la
+  produzione degli altri anni.
 - **Risparmio:** quanto hai risparmiato in un mese o in un anno, diviso tra pannelli e batteria. Ogni prezzo vale dal
   mese in cui parte: se la tariffa cambia, i mesi passati restano calcolati con quella vecchia.
+- **Impianto:** se pannelli e batteria sono in linea e se segnalano problemi, di cosa è fatto l'impianto (potenza
+  installata, data di installazione, modelli, capacità e cicli della batteria) e quanto produce ogni pannello rispetto
+  agli altri. Un pannello che resta molto indietro può essere in ombra, sporco o guasto.
 
 Quando un dato manca, l'app lo dice invece di mostrare zero.
 
@@ -62,6 +66,8 @@ avvio segue comunque il telefono.
 | **Vuoi spostare i consumi nelle ore di sole** | In un'occhiata, se conviene accendere la lavatrice adesso |
 | **Hai cambiato contratto della luce** | Il risparmio calcolato con il prezzo giusto per ogni periodo |
 | **Carichi la batteria dalla rete** | Quell'energia conta come comprata, non come autoprodotta |
+| **Temi che un pannello sia sporco o guasto** | Il confronto tra i pannelli, per mese e per anno, con un segnale su quelli che producono almeno il 25% in meno |
+| **Vuoi sapere se l'impianto rende come prima** | La produzione di un mese o di un anno accanto a quella degli anni passati |
 | **Sospetti un sensore montato male** | Un avviso quando i due sistemi non concordano |
 | **Segui l'impianto di un genitore** | Un'app con testi grandi e frasi semplici, da installare sul suo telefono |
 | **Vuoi solo dare un'occhiata** | I dati di esempio, senza inserire nessun account |
@@ -70,8 +76,8 @@ Puoi collegare anche un solo servizio, ma con meno informazioni:
 
 | Collegato | Vedi | Non vedi |
 |---|---|---|
-| **Solo SolarEdge** | Produzione, attuale e passata | Consumo, batteria, rete, risparmio |
-| **Solo FoxESS** | Batteria e rete in questo momento | Produzione, consumo, storico, risparmio |
+| **Solo SolarEdge** | Produzione, attuale e passata, confronto tra gli anni e tra i pannelli, dati dei pannelli | Consumo, batteria, rete, risparmio |
+| **Solo FoxESS** | Batteria e rete in questo momento, dati della batteria | Produzione, consumo, storico, risparmio, pannelli |
 
 ### Quando non fa per te
 
@@ -142,6 +148,8 @@ I prezzi servono solo per il risparmio: puoi inserirli anche dopo.
 - **Provata su un solo impianto reale**, in Italia. Su impianti diversi alcuni valori potrebbero essere letti male:
   all'inizio confrontali con le app originali.
 - **Un impianto SolarEdge e un inverter FoxESS alla volta.** Se ne hai di più, l'app chiede quale inverter usare.
+- **Il confronto tra i pannelli** c'è solo se ogni pannello ha il suo ottimizzatore SolarEdge. I pannelli si chiamano
+  con la posizione che dà loro SolarEdge, come 1.0.5: l'app non sa dove sono sul tetto.
 - **Ore di buio calcolate per l'Italia:** molto più a nord o a sud, la produzione all'alba e al tramonto può risultare
   imprecisa.
 - **Traduzioni non riviste da madrelingua:** se una frase suona male, segnalala. Il portoghese è quello europeo.
