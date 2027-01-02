@@ -7,9 +7,12 @@ import 'energy_summary.dart';
 import 'period.dart';
 
 final class EnergyBucket {
-  const EnergyBucket({required this.start, required this.production, required this.slot});
+  const EnergyBucket({required this.start, required this.elapsed, required this.production, required this.slot});
 
   final DateTime start;
+
+  /// How much of it had passed when it was read: all of it, except for the one going on.
+  final Duration elapsed;
 
   /// From SolarEdge, known even when FoxESS is not.
   final double? production;
@@ -44,17 +47,19 @@ final class PeriodEnergy {
   });
 
   /// A null source is one that was not read at all: it makes no gaps. What [total] knows
-  /// takes the place of the sum of the buckets.
+  /// takes the place of the sum of the buckets. A saved copy was read at [readAt], before [now].
   factory PeriodEnergy.merge(
     Period period, {
     required List<SiteEnergyReading>? solar,
     required FoxReport? fox,
     required DateTime now,
     DayTotal? total,
+    DateTime? readAt,
   }) {
+    final until = readAt != null && readAt.isBefore(now) ? readAt : now;
     final buckets = [
       for (final start in period.buckets)
-        if (start.isBefore(now)) _bucket(period, start, solar, fox),
+        if (start.isBefore(now)) _bucket(period, start, solar, fox, until),
     ];
     bool isKnown(EnergyBucket bucket) =>
         (solar == null || bucket.production != null) && (fox == null || fox.isKnownAt(period.indexOf(bucket.start)));
@@ -116,10 +121,19 @@ final class PeriodEnergy {
     whole.batteryDischarge - sum.batteryDischarge,
   ].fold(0, max);
 
-  static EnergyBucket _bucket(Period period, DateTime start, List<SiteEnergyReading>? solar, FoxReport? fox) {
+  static EnergyBucket _bucket(
+    Period period,
+    DateTime start,
+    List<SiteEnergyReading>? solar,
+    FoxReport? fox,
+    DateTime until,
+  ) {
+    final end = period.endOf(start);
+    final elapsed = (until.isBefore(end) ? until : end).difference(start);
     final production = solar == null ? null : sumAt(period, start, solar, (r) => r.production);
     return EnergyBucket(
       start: start,
+      elapsed: elapsed.isNegative ? Duration.zero : elapsed,
       production: production,
       slot: fox == null ? null : slotAt(production, fox, period.indexOf(start)),
     );
