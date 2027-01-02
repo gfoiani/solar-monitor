@@ -9,6 +9,7 @@ import 'currency_screen.dart';
 import 'delete_dialog.dart';
 import 'language_screen.dart';
 import 'prices_screen.dart';
+import 'theme_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -58,6 +59,12 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(texts.language),
             subtitle: Text(ref.watch(languageProvider).value?.nativeName ?? texts.phoneLanguage),
             onTap: () => open(const LanguageScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.brightness_6_outlined),
+            title: Text(texts.theme),
+            subtitle: Text(themeName(ref.watch(themeProvider).value, texts)),
+            onTap: () => open(const ThemeScreen()),
           ),
           ListTile(
             leading: const Icon(Icons.delete_outline),

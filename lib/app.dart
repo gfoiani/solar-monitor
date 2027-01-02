@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/data/theme_choice.dart';
 import 'features/home/home_screen.dart';
 import 'features/settings/delete_dialog.dart';
 import 'features/setup/setup_screen.dart';
@@ -37,6 +38,7 @@ class _SolarMonitorAppState extends ConsumerState<SolarMonitorApp> with WidgetsB
   @override
   Widget build(BuildContext context) {
     final language = ref.watch(languageProvider);
+    final theme = ref.watch(themeProvider);
     final phone = View.of(context).platformDispatcher.locales;
     return MaterialApp(
       title: 'Solar Monitor',
@@ -48,11 +50,18 @@ class _SolarMonitorAppState extends ConsumerState<SolarMonitorApp> with WidgetsB
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
-      // Until the choice is known, no text in what may be the wrong language.
-      home: language.isLoading && !language.hasValue ? const _Waiting() : const _Root(),
+      themeMode: switch (theme.value) {
+        null => ThemeMode.system,
+        ThemeChoice.light => ThemeMode.light,
+        ThemeChoice.dark => ThemeMode.dark,
+      },
+      // Until the choices are known, no text in what may be the wrong language or colors.
+      home: _isUnknown(language) || _isUnknown(theme) ? const _Waiting() : const _Root(),
     );
   }
 }
+
+bool _isUnknown(AsyncValue<Object?> choice) => choice.isLoading && !choice.hasValue;
 
 class _Waiting extends StatelessWidget {
   const _Waiting();
