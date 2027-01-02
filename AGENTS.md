@@ -78,6 +78,9 @@ fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phon
   month or day by day, never on the total of a period with today's price.
 - **Release APKs are signed with the key in `android/key.properties`**, never with the debug
   key: an app signed with another key cannot be updated. See docs/DEVELOPMENT.md.
+- **An update never loses accounts and prices.** Install over the old version with
+  `adb install -r`, and never uninstall the app from someone's phone without saying first that
+  this erases them. What is saved keeps its key and names, or gets a migration with a test.
 - **A GitHub release always has both APKs, 32 and 64 bit.** Make it only with
   `tool/release.sh --publish`, never by hand, and only when asked.
 - **Sample data are always labelled** on screen, and never mixed with real ones.

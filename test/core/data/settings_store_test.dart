@@ -49,6 +49,27 @@ void main() {
     expect(await SettingsStore(kv).load(), isNull);
   });
 
+  test('an update keeps accounts and prices saved by version 0.1.2', () async {
+    final kv = InMemoryKeyValueStore();
+    // Written out on purpose: the key and the names must never change without a migration.
+    await kv.write(
+      'settings.v1',
+      '{"solarEdge":{"email":"me@example.com","password":"secret","siteId":"12"},'
+          '"foxEss":{"apiKey":"key","serial":"SN1"},'
+          '"prices":[{"from":"2026-01-01","buy":0.27,"sell":0.12}],"isDemo":false}',
+    );
+
+    final loaded = await SettingsStore(kv).load();
+
+    expect(loaded?.solarEdge?.email, 'me@example.com');
+    expect(loaded?.solarEdge?.password, 'secret');
+    expect(loaded?.solarEdge?.siteId, '12');
+    expect(loaded?.foxEss?.apiKey, 'key');
+    expect(loaded?.foxEss?.serial, 'SN1');
+    expect(loaded?.prices?.entries.single.prices.buy, 0.27);
+    expect(loaded?.prices?.entries.single.prices.sell, 0.12);
+  });
+
   test('reads the single price saved by earlier versions', () async {
     final kv = InMemoryKeyValueStore();
     await kv.write(SettingsStore.storageKey, '{"prices":{"buy":0.25,"sell":0.1},"isDemo":false}');

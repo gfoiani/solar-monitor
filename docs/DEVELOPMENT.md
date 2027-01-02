@@ -74,9 +74,11 @@ Every release carries two APKs: 64 bit for nearly all phones, 32 bit for the old
 1. Start the branch with `git flow release start 0.3.0`, or `git flow hotfix start 0.2.1`.
 2. Raise `version` in `pubspec.yaml`, both the name and the number after `+`, and commit.
 3. Run `tool/release.sh`, which builds and checks without publishing.
-4. Write what changed, in Italian, in a Markdown file outside the repository. Leave out which
+4. On an emulator install the last published APK, save a price, then install the new one over it
+   with `adb install -r`: the price must still be there.
+5. Write what changed, in Italian, in a Markdown file outside the repository. Leave out which
    file to download: the script adds it.
-5. Finish the branch, push and publish from `main`:
+6. Finish the branch, push and publish from `main`:
 
    ```sh
    git flow release finish 0.3.0
