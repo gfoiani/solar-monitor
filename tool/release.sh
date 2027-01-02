@@ -4,7 +4,8 @@
 #   tool/release.sh                       build and check only, into build/release
 #   tool/release.sh --publish NOTES.md    then create the GitHub release, with those notes
 #
-# The version comes from pubspec.yaml: raise it, commit and push before publishing.
+# The version comes from pubspec.yaml. Publish from main, after `git flow release finish`:
+# see docs/DEVELOPMENT.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

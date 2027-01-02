@@ -78,6 +78,9 @@ fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phon
   month or day by day, never on the total of a period with today's price.
 - **Release APKs are signed with the key in `android/key.properties`**, never with the debug
   key: an app signed with another key cannot be updated. See docs/DEVELOPMENT.md.
+- **An update never loses accounts and prices.** Install over the old version with
+  `adb install -r`, and never uninstall the app from someone's phone without saying first that
+  this erases them. What is saved keeps its key and names, or gets a migration with a test.
 - **A GitHub release always has both APKs, 32 and 64 bit.** Make it only with
   `tool/release.sh --publish`, never by hand, and only when asked.
 - **Sample data are always labelled** on screen, and never mixed with real ones.
@@ -94,11 +97,15 @@ fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phon
   `lib/shared/failure_texts.dart` turns it into words. Tests check both.
 - **Numbers, money and dates go through `Formats`**, which knows the language and the country.
 - **A currency is only a name for the prices.** It is saved with them, a missing one is the euro,
-  and changing it converts nothing. The language is saved apart, and outlives "delete all data".
+  and changing it converts nothing. The language and the theme are saved apart, and outlive
+  "delete all data".
 - The README and the release notes are in Italian; code, comments and the other docs in English.
 - **The repository is public.** No credentials, serial numbers, Site IDs or personal details in
   code, tests, docs, screenshots or commit messages. Screenshots use the sample data.
 - After a UI change, look at it on an emulator: tests do not notice an invisible bar.
+- **Branches follow git flow**, set up in `.gitflow`. `main` holds only what was released, work
+  goes on `develop` or on a `feature/` or `bugfix/` branch started from it, and an urgent fix of a
+  published version on `hotfix/`. Never commit to `main` directly. See docs/DEVELOPMENT.md.
 - Commit only when asked. Conventional Commits, no attribution trailer.
 
 ## What the real plant showed

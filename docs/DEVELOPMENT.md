@@ -41,16 +41,51 @@ To add a language:
 
 To add a currency, add it to `Currency` and its name to `currencyName` in every file.
 
+## Branches
+
+The project follows [git flow](https://nvie.com/posts/a-successful-git-branching-model/), with the
+settings in `.gitflow`. They are for [git-flow-next](https://github.com/gittower/git-flow-next);
+after cloning, copy them into your clone:
+
+```sh
+git switch develop
+git flow config sync
+```
+
+| Branch | Starts from | Goes back to | For |
+|---|---|---|---|
+| `main` | | | Published versions only |
+| `develop` | | | The next version |
+| `feature/<name>`, `bugfix/<name>` | `develop` | `develop` | One change |
+| `release/<version>` | `develop` | `main` and `develop` | Version number and last checks |
+| `hotfix/<version>` | `main` | `main` and `develop` | An urgent fix of the published version |
+
+```sh
+git flow feature start night-rates
+git flow feature finish night-rates
+```
+
+git flow makes no tags here: `tool/release.sh` does, once everything has been checked.
+
 ## Publish a release
 
 Every release carries two APKs: 64 bit for nearly all phones, 32 bit for the older ones.
 
-1. Raise `version` in `pubspec.yaml`, both the name and the number after `+`. Commit and push.
-2. Write what changed, in Italian, in a Markdown file outside the repository.
-3. Publish:
+1. Start the branch with `git flow release start 0.3.0`, or `git flow hotfix start 0.2.1`.
+2. Raise `version` in `pubspec.yaml`, both the name and the number after `+`, and commit.
+3. Run `tool/release.sh`, which builds and checks without publishing.
+4. On an emulator install the last published APK, save a price, then install the new one over it
+   with `adb install -r`: the price must still be there.
+5. Write what changed, in Italian, in a Markdown file outside the repository. Leave out which
+   file to download: the script adds it.
+6. Finish the branch, push and publish from `main`:
 
    ```sh
+   git flow release finish 0.3.0
+   git push origin main develop
+   git switch main
    tool/release.sh --publish /path/to/notes.md
+   git switch develop
    ```
 
 The script runs the tests, builds both APKs, checks their signature, processor and version,

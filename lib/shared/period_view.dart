@@ -134,23 +134,17 @@ class _UseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final formats = Formats.of(context);
-    final texts = formats.texts;
+    final texts = Formats.of(context).texts;
     final colors = EnergyColors.of(context);
     return SectionCard(
       title: texts.useTitle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Headline(value: formats.percent(summary.selfSufficiencyRatio), text: texts.useHeadline),
-          ShareBar(
-            parts: [
-              SharePart(label: texts.fromSun, kwh: summary.usedDirectly, color: colors.sun),
-              SharePart(label: texts.fromBattery, kwh: summary.batteryUsed, color: colors.battery),
-              SharePart(label: texts.fromGrid, kwh: summary.boughtForHome, color: colors.grid),
-            ],
-          ),
+      child: ShareBar(
+        headline: texts.useHeadline,
+        kept: [
+          SharePart(label: texts.fromSun, kwh: summary.usedDirectly, color: colors.sun),
+          SharePart(label: texts.fromBattery, kwh: summary.batteryUsed, color: colors.battery),
         ],
+        left: SharePart(label: texts.fromGrid, kwh: summary.boughtForHome, color: colors.grid),
       ),
     );
   }
@@ -163,48 +157,20 @@ class _ProductionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final formats = Formats.of(context);
-    final texts = formats.texts;
+    final texts = Formats.of(context).texts;
     final colors = EnergyColors.of(context);
     return SectionCard(
       title: texts.productionTitle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Headline(value: formats.percent(summary.selfConsumptionRatio), text: texts.productionHeadline),
-          ShareBar(
-            parts: [
-              SharePart(label: texts.usedAtOnce, kwh: summary.usedDirectly, color: colors.sun),
-              SharePart(label: texts.stored, kwh: summary.storedFromSun, color: colors.battery),
-              SharePart(label: texts.sold, kwh: summary.soldFromSun, color: colors.grid),
-            ],
-          ),
+      child: ShareBar(
+        headline: texts.productionHeadline,
+        kept: [
+          SharePart(label: texts.usedAtOnce, kwh: summary.usedDirectly, color: colors.sun),
+          SharePart(label: texts.stored, kwh: summary.storedFromSun, color: colors.battery),
         ],
+        left: SharePart(label: texts.sold, kwh: summary.soldFromSun, color: colors.grid),
       ),
     );
   }
-}
-
-class _Headline extends StatelessWidget {
-  const _Headline({required this.value, required this.text});
-
-  final String value;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 10,
-        children: [
-          Text(value, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600)),
-          Text(text),
-        ],
-      ),
-    ),
-  );
 }
 
 class _NumbersTable extends StatelessWidget {

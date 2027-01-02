@@ -40,7 +40,7 @@ Nessuna delle due può dirti quanto consumi e quanto risparmi. Solar Monitor leg
 
 Quando un dato manca, l'app lo dice invece di mostrare zero.
 
-## Lingua e valuta
+## Lingua, valuta e tema
 
 L'app parla **italiano, inglese, tedesco, francese, spagnolo e portoghese**. Segue la lingua del telefono; se non la
 conosce usa l'inglese. Per sceglierne un'altra vai in **Impostazioni → Lingua**, oppure tocca il mappamondo nella prima
@@ -48,6 +48,9 @@ schermata. Date e numeri seguono la lingua e il Paese.
 
 Prezzi e risparmio sono in euro. In **Impostazioni → Valuta** puoi scegliere tra 17 valute: cambia solo il simbolo, i
 prezzi già inseriti non vengono convertiti.
+
+L'app è chiara o scura come il telefono. Per tenerla sempre in un modo vai in **Impostazioni → Tema**. La schermata di
+avvio segue comunque il telefono.
 
 ## Quando serve
 

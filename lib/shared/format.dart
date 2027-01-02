@@ -44,6 +44,8 @@ final class Formats {
   String percent(double? ratio) =>
       ratio == null ? texts.unknown : _plainSpaces(NumberFormat.percentPattern(_locale).format(ratio));
 
+  String wholePercent(int? value) => percent(value == null ? null : value / 100);
+
   /// With a real minus sign, and none before a zero.
   String number(double value, int decimals) => '${_sign(value, decimals)}${_digits(value, decimals)}';
 
