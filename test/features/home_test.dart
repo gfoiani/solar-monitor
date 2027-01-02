@@ -184,6 +184,56 @@ void main() {
     expect(store.keys, isNotEmpty);
   });
 
+  testWidgets('the inverter of a saved copy stops at the moment it was read', (tester) async {
+    Future<void> showSavings(DateTime readAt) async {
+      await tester.pumpWidget(const SizedBox());
+      await pumpApp(
+        tester,
+        settings: AppSettings(
+          solarEdge: bothAccounts.solarEdge,
+          foxEss: bothAccounts.foxEss,
+          prices: PriceList.single(const EnergyPrices(buy: 0.5, sell: 0)),
+        ),
+        repository: FakePlantRepository(
+          onPeriod: (period) => PeriodReading(
+            solar: SourceReading(
+              savedAt: readAt,
+              value: [SiteEnergyReading(start: period.start, production: 10)],
+            ),
+            fox: SourceReading(
+              savedAt: readAt,
+              value: foxReport(
+                length: period.length,
+                unknown: {for (var i = 1; i < period.length; i++) i},
+                gridImport: 1,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Risparmio'));
+      await tester.pumpAndSettle();
+    }
+
+    // 10 kWh not bought on the 1st, less the inverter: 24 hours, or the 12 before the reading.
+    await showSavings(testNow);
+    expect(find.text('4,40 €'), findsOneWidget);
+    await showSavings(DateTime(2026, 7, 1, 12));
+    expect(find.text('4,70 €'), findsOneWidget);
+  });
+
+  testWidgets('says that the energy used at home includes the inverter', (tester) async {
+    await pumpApp(
+      tester,
+      settings: bothAccounts,
+      repository: FakePlantRepository(onPeriod: _reading),
+    );
+    await tester.tap(find.text('Storico'));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Comprende l'inverter della batteria, circa 1,2 kWh al giorno."), findsOneWidget);
+  });
+
   testWidgets('prices must make sense', (tester) async {
     await pumpApp(
       tester,
