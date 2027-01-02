@@ -136,4 +136,29 @@ void main() {
   test('minus zero is zero', () {
     expect(parseDecimal('-0')!.isNegative, isFalse);
   });
+
+  test('a figure of the plant keeps the decimals it has', () {
+    final formats = formatsIn('it');
+    expect(formats.exactKw(5.25), '5,25 kW');
+    expect(formats.exactKw(3), '3 kW');
+    expect(formats.exactKwh(10.24), '10,24 kWh');
+    expect(formats.exactKwh(null), 'n.d.');
+  });
+
+  test('a change always has its sign, but not a zero', () {
+    final formats = formatsIn('it');
+    expect(
+      [
+        for (final ratio in [0.04, -0.21, 0.004, -0.004]) formats.change(ratio),
+      ],
+      ['+4%', '−21%', '0%', '0%'],
+    );
+  });
+
+  test('a date follows the language', () {
+    final day = DateTime(2021, 5, 14);
+    expect(formatsIn('it').date(day), '14 maggio 2021');
+    expect(formatsIn('en', 'US').date(day), 'May 14, 2021');
+    expect(formatsIn('it').date(null), 'n.d.');
+  });
 }

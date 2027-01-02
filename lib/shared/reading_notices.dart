@@ -18,13 +18,13 @@ List<Widget> periodNotices(PeriodReading reading, PeriodEnergy energy, DateTime 
   final missing = energy.missingFromBuckets;
   final isLate = energy.period.isOngoing(now) && knownUntil != null && knownUntil.isBefore(energy.period.bucketOf(now));
   return [
-    ..._sourceNotices(
+    ...sourceNotices(
       reading.solar,
       formats,
       whenMissing: texts.solarUnavailable,
       whenNotConnected: texts.solarNotConnected,
     ),
-    ..._sourceNotices(reading.fox, formats, whenMissing: texts.foxUnavailable, whenNotConnected: texts.foxNotConnected),
+    ...sourceNotices(reading.fox, formats, whenMissing: texts.foxUnavailable, whenNotConnected: texts.foxNotConnected),
     if (gaps > 0)
       energy.hasCompleteTotals
           ? NoticeCard(message: texts.gapsInChart(step, gaps))
@@ -45,7 +45,8 @@ const _roundingLossKwh = 1.5;
 const _smallImbalanceKwh = 0.5;
 const _smallImbalanceRatio = 0.05;
 
-List<Widget> _sourceNotices(
+/// What went wrong with one service, or that it is not connected.
+List<Widget> sourceNotices(
   SourceReading<Object> reading,
   Formats formats, {
   required String whenMissing,

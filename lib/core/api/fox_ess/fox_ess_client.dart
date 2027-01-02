@@ -7,6 +7,7 @@ import '../../energy/period.dart';
 import '../api_exception.dart';
 import '../http_guard.dart';
 import '../sources.dart';
+import 'battery_plant.dart';
 import 'fox_ess_models.dart';
 
 const _service = ApiService.foxEss;
@@ -15,10 +16,6 @@ const _invalidKey = AuthApiException(_service, ApiFailure.invalidKey);
 const _authErrors = {41808, 41809};
 const _rateLimitError = 40400;
 const _maxDevices = 100;
-
-// Battery modules by type: these hold energy, while the "bcu" only controls them.
-const _storageModules = {'bmu', 'slave'};
-const _controlModule = 'bcu';
 
 // FoxESS allows one call a second for each endpoint; the rest is margin.
 const _minInterval = Duration(milliseconds: 1100);
@@ -63,26 +60,37 @@ final class FoxEssClient {
   }
 
   Future<FoxLive> live(String serial) async {
-    final result = await _query('/op/v1/device/real/query', {
-      'sns': [serial],
-      'variables': FoxLive.variables,
-    });
-    final device = _objects(result).firstOrNull;
+    final device = await _currentDevice(serial, FoxLive.variables);
     return FoxLive.fromSeries(_objects(device?['datas'] ?? const <Object>[]), time: device?['time']);
   }
 
-  /// Nominal capacity of the battery in kWh: the sum of its modules, reported in Wh. Null if
-  /// any of them, or the meaning of its type, is unknown.
-  Future<double?> capacityKwh(String serial) async {
-    final result = await _call('/op/v1/device/detail', query: {'sn': serial});
-    final batteries = result is Map<String, dynamic> ? result['batteryList'] : null;
-    if (batteries is! List) return null;
+  /// Nominal capacity of the battery in kWh, or null if it was not reported.
+  Future<double?> capacityKwh(String serial) async => BatteryPlant.capacityFrom(await _detail(serial));
 
-    final modules = batteries.whereType<Map<String, dynamic>>().where((b) => b['type'] != _controlModule);
-    final storage = modules.where((b) => _storageModules.contains(b['type'])).map((b) => b['capacity']).toList();
-    final isUnclear = modules.any((b) => !_storageModules.contains(b['type']) && _isPositive(b['capacity']));
-    if (storage.isEmpty || isUnclear || !storage.every(_isPositive)) return null;
-    return storage.whereType<num>().reduce((a, b) => a + b) / 1000;
+  /// The battery and its inverter. Only the first call is needed: what the others would
+  /// have said stays unknown when they fail.
+  Future<BatteryPlant> plant(String serial) async {
+    final detail = await _detail(serial);
+    final (charge, values) = await (
+      orNull(_call('/op/v0/device/battery/soc/get', query: {'sn': serial})),
+      orNull(_currentValues(serial, BatteryPlant.variables)),
+    ).wait;
+    return BatteryPlant.fromAnswers(detail: detail, charge: charge, values: values);
+  }
+
+  Future<Object?> _detail(String serial) => _call('/op/v1/device/detail', query: {'sn': serial});
+
+  Future<List<Map<String, dynamic>>> _currentValues(String serial, List<String> variables) async {
+    final device = await _currentDevice(serial, variables);
+    return _objects(device?['datas'] ?? const <Object>[]);
+  }
+
+  Future<Map<String, dynamic>?> _currentDevice(String serial, List<String> variables) async {
+    final result = await _query('/op/v1/device/real/query', {
+      'sns': [serial],
+      'variables': variables,
+    });
+    return _objects(result).firstOrNull;
   }
 
   /// Every reading of [variable] during [day], in the unit FoxESS uses (kW for power).
@@ -154,8 +162,6 @@ final class FoxEssClient {
       )
       .toString();
 
-  static bool _isPositive(Object? value) => value is num && value > 0;
-
   static List<Map<String, dynamic>> _objects(Object? value) => value is List
       ? value.whereType<Map<String, dynamic>>().toList()
       : throw const ResponseApiException(_service, ApiFailure.unrecognizedAnswer);
@@ -185,4 +191,7 @@ final class FoxEssDevice implements BatterySource {
 
   @override
   Future<double?> capacityKwh() => _client.capacityKwh(_serial);
+
+  @override
+  Future<BatteryPlant> plant() => _client.plant(_serial);
 }

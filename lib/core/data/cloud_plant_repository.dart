@@ -1,11 +1,15 @@
 import 'dart:convert';
 
 import '../api/api_exception.dart';
+import '../api/fox_ess/battery_plant.dart';
 import '../api/fox_ess/fox_ess_models.dart';
 import '../api/solar_edge/site_energy_reading.dart';
+import '../api/solar_edge/solar_plant.dart';
 import '../api/sources.dart';
+import '../energy/panel_comparison.dart';
 import '../energy/period.dart';
 import '../energy/period_energy.dart';
+import '../energy/production_history.dart';
 import 'even_copies.dart';
 import 'key_value_store.dart';
 import 'plant_repository.dart';
@@ -27,6 +31,9 @@ const _correctionsCheckedEvery = Duration(days: 1);
 
 // It changes only when a battery module is added.
 const _capacityFreshFor = Duration(days: 1);
+
+// What the plant is made of changes slowly, and takes several calls to read.
+const _detailsFreshFor = Duration(minutes: 15);
 
 /// Reads the two clouds and keeps every reading, to work offline and to spare calls.
 final class CloudPlantRepository implements PlantRepository {
@@ -146,29 +153,97 @@ final class CloudPlantRepository implements PlantRepository {
   }
 
   @override
-  Future<SourceReading<double>> batteryCapacity() async {
-    final battery = _battery;
-    if (battery == null) return const SourceReading();
+  Future<SourceReading<double>> batteryCapacity() => _readDetail(
+    'fox-capacity/$_batteryId',
+    _battery?.capacityKwh,
+    service: ApiService.foxEss,
+    freshFor: _capacityFreshFor,
+    encode: (kwh) => [
+      {'kwh': kwh},
+    ],
+    decode: (json) => switch (json) {
+      [{'kwh': final num kwh}] => kwh.toDouble(),
+      _ => throw const FormatException('Not a capacity'),
+    },
+  );
 
-    final key = 'fox-capacity/$_batteryId';
-    final saved = await _readSaved(
-      key,
-      (json) => switch (json) {
-        [{'kwh': final num kwh}] => kwh.toDouble(),
-        _ => throw const FormatException('Not a capacity'),
-      },
+  @override
+  Future<PlantDetails> details() async {
+    final (solar, battery) = await (
+      _readDetail(
+        'solar-plant/$_solarId',
+        _solar?.plant,
+        service: ApiService.solarEdge,
+        complete: (plant, older) => plant.completedFrom(older),
+        encode: (plant) => [plant.toJson()],
+        decode: (json) => SolarPlant.fromJson(_single(json)),
+      ),
+      _readDetail(
+        'fox-plant/$_batteryId',
+        _battery?.plant,
+        service: ApiService.foxEss,
+        encode: (plant) => [plant.toJson()],
+        decode: (json) => BatteryPlant.fromJson(_single(json)),
+      ),
+    ).wait;
+    return PlantDetails(solar: solar, battery: battery);
+  }
+
+  static Map<String, dynamic> _single(List<Map<String, dynamic>> json) =>
+      json.length == 1 ? json.single : throw const FormatException('Not one object');
+
+  @override
+  Future<SourceReading<List<PanelEnergy>>> panels(Period period) {
+    final solar = _solar;
+    final isSettled = !_now().isBefore(period.end.add(_settlesAfter));
+    return _readDetail(
+      'solar-panels/$_solarId/${period.key}',
+      solar == null ? null : () => solar.panels(period),
+      service: ApiService.solarEdge,
+      hasData: (panels) => panels.any((p) => p.kwh != null),
+      freshFor: isSettled ? _correctionsCheckedEvery : _detailsFreshFor,
+      encode: (panels) => [for (final panel in panels) panel.toJson()],
+      decode: PanelEnergy.listFromJson,
     );
-    if (saved != null && _isFresh(saved.savedAt, _capacityFreshFor)) return saved.reading;
+  }
+
+  @override
+  Future<SourceReading<ProductionHistory>> productionHistory() => _readDetail(
+    'solar-years/$_solarId',
+    _solar?.productionHistory,
+    service: ApiService.solarEdge,
+    encode: (history) => history.toJson(),
+    decode: ProductionHistory.fromJson,
+  );
+
+  /// A value that is asked again only once its copy is older than [freshFor]. An answer
+  /// that fails [hasData] never replaces a copy, and [complete] can add to it what only the
+  /// copy knows.
+  Future<SourceReading<T>> _readDetail<T extends Object>(
+    String key,
+    Future<T?> Function()? fetch, {
+    required ApiService service,
+    required Object Function(T) encode,
+    required T Function(List<Map<String, dynamic>>) decode,
+    bool Function(T)? hasData,
+    T Function(T value, T? saved)? complete,
+    Duration freshFor = _detailsFreshFor,
+  }) async {
+    if (fetch == null) return SourceReading<T>();
+    final saved = await _readSaved(key, decode);
+    if (saved != null && _isFresh(saved.savedAt, freshFor)) return saved.reading;
 
     try {
-      final capacity = await battery.capacityKwh();
+      final answer = await fetch();
       final now = _now();
-      if (capacity != null && !_isClosed) {
-        await _save(key, now, [
-          {'kwh': capacity},
-        ]);
+      if (answer == null) return SourceReading(value: saved?.value, savedAt: now);
+      if (!(hasData?.call(answer) ?? true)) {
+        if (saved != null) throw ResponseApiException(service, ApiFailure.noData);
+        return SourceReading(value: answer, savedAt: now);
       }
-      return SourceReading(value: capacity ?? saved?.value, savedAt: now);
+      final value = complete?.call(answer, saved?.value) ?? answer;
+      if (!_isClosed) await _save(key, now, encode(value));
+      return SourceReading(value: value, savedAt: now);
     } on ApiException catch (e) {
       return SourceReading(value: saved?.value, savedAt: saved?.savedAt, error: e);
     }

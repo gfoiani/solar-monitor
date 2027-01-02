@@ -15,7 +15,14 @@ final _day = Period.day(DateTime(2026, 12, 31));
 
 /// Plays the part of the SolarEdge login and monitoring hosts.
 class FakeSolarEdge {
-  FakeSolarEdge({this.onPower, this.loginAction, this.acceptLogin = true, this.rejection = 400, this.livePower = 1250});
+  FakeSolarEdge({
+    this.onPower,
+    this.loginAction,
+    this.acceptLogin = true,
+    this.rejection = 400,
+    this.livePower = 1250,
+    this.pages = const {},
+  });
 
   final http.Response Function(http.Request request, int call)? onPower;
   final String? loginAction;
@@ -24,6 +31,9 @@ class FakeSolarEdge {
   /// The status of the page that says the credentials are wrong: 400 on the real site.
   final int rejection;
   final double? livePower;
+
+  /// Further answers, by path: a JSON body, or the status of a failure.
+  final Map<String, Object?> pages;
   final List<http.Request> requests = [];
 
   int count(String path) => requests.where((r) => r.url.path == path).length;
@@ -68,6 +78,10 @@ class FakeSolarEdge {
         },
       }),
       ('GET', '/services/dashboard/live-power/sites/1234') => jsonResponse({'currentAcPower': livePower}),
+      ('GET', final path) when pages.containsKey(path) => switch (pages[path]) {
+        final int status => http.Response('', status),
+        final body => jsonResponse(body),
+      },
       _ => http.Response('unexpected ${request.method} ${request.url.path}', 404),
     };
   }
