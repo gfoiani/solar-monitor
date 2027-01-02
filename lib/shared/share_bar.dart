@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/energy/shares.dart';
 import 'format.dart';
 
 final class SharePart {
@@ -10,20 +11,27 @@ final class SharePart {
   final Color color;
 }
 
-/// One whole split into parts. Every part is named with its amount below the bar, so that
-/// color is never the only clue.
+/// One whole split into parts: those that were kept, which the headline counts together, and
+/// what is left. Every part is named with its amount below the bar, so that color is never
+/// the only clue.
 class ShareBar extends StatelessWidget {
-  const ShareBar({super.key, required this.parts});
+  const ShareBar({super.key, required this.headline, required this.kept, required this.left});
 
-  final List<SharePart> parts;
+  /// Follows the percentage of the [kept] parts.
+  final String headline;
+  final List<SharePart> kept;
+  final SharePart left;
 
   @override
   Widget build(BuildContext context) {
+    final parts = [...kept, left];
+    final shares = Shares.of(kept: [for (final part in kept) part.kwh], left: left.kwh);
     final total = parts.fold(0.0, (sum, p) => sum + p.kwh);
     final visible = parts.where((p) => p.kwh > 0).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _Headline(percent: shares?.keptTotal, text: headline),
         if (visible.isNotEmpty)
           ExcludeSemantics(
             child: SizedBox(
@@ -45,17 +53,43 @@ class ShareBar extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 10),
-        for (final part in parts) _Legend(part: part, ratio: total > 0 ? part.kwh / total : null),
+        for (final (index, part) in kept.indexed) _Legend(part: part, percent: shares?.kept[index]),
+        _Legend(part: left, percent: shares?.left),
       ],
     );
   }
 }
 
+class _Headline extends StatelessWidget {
+  const _Headline({required this.percent, required this.text});
+
+  final int? percent;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 10,
+        children: [
+          Text(
+            Formats.of(context).wholePercent(percent),
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          Text(text),
+        ],
+      ),
+    ),
+  );
+}
+
 class _Legend extends StatelessWidget {
-  const _Legend({required this.part, required this.ratio});
+  const _Legend({required this.part, required this.percent});
 
   final SharePart part;
-  final double? ratio;
+  final int? percent;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +118,7 @@ class _Legend extends StatelessWidget {
                       ConstrainedBox(
                         constraints: const BoxConstraints(minWidth: 48),
                         child: Text(
-                          formats.percent(ratio),
+                          formats.wholePercent(percent),
                           textAlign: TextAlign.end,
                           style: TextStyle(color: muted),
                         ),
