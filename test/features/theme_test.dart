@@ -115,6 +115,9 @@ void main() {
     expect(SystemChrome.latestStyle?.systemNavigationBarIconBrightness, Brightness.light);
     expect(SystemChrome.latestStyle?.systemNavigationBarColor, appTheme(Brightness.dark).scaffoldBackgroundColor);
 
+    // From Android 15 the system would lay its own light veil over a dark app.
+    expect(SystemChrome.latestStyle?.systemNavigationBarContrastEnforced, isFalse);
+
     await scrollAndTap(tester, find.text('Chiaro'));
     expect(SystemChrome.latestStyle?.systemNavigationBarIconBrightness, Brightness.dark);
     expect(SystemChrome.latestStyle?.systemNavigationBarColor, appTheme(Brightness.light).scaffoldBackgroundColor);

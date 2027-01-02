@@ -78,6 +78,8 @@ class _SystemBar extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         systemNavigationBarColor: theme.scaffoldBackgroundColor,
+        // Android 15 draws the app behind the bar, and its own veil would be light on a dark app.
+        systemNavigationBarContrastEnforced: false,
         systemNavigationBarIconBrightness: switch (theme.brightness) {
           Brightness.light => Brightness.dark,
           Brightness.dark => Brightness.light,
