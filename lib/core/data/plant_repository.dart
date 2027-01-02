@@ -1,8 +1,12 @@
 import '../api/api_exception.dart';
+import '../api/fox_ess/battery_plant.dart';
 import '../api/fox_ess/fox_ess_models.dart';
 import '../api/solar_edge/site_energy_reading.dart';
+import '../api/solar_edge/solar_plant.dart';
+import '../energy/panel_comparison.dart';
 import '../energy/period.dart';
 import '../energy/period_energy.dart';
+import '../energy/production_history.dart';
 
 export '../energy/period_energy.dart' show DayTotal;
 
@@ -38,10 +42,26 @@ final class LiveReading {
   final SourceReading<FoxLive> fox;
 }
 
+/// What the plant is made of and how it is doing.
+final class PlantDetails {
+  const PlantDetails({required this.solar, required this.battery});
+
+  final SourceReading<SolarPlant> solar;
+  final SourceReading<BatteryPlant> battery;
+}
+
 abstract interface class PlantRepository {
   Future<PeriodReading> period(Period period);
   Future<LiveReading> live();
 
   /// Nominal capacity of the battery in kWh.
   Future<SourceReading<double>> batteryCapacity();
+
+  Future<PlantDetails> details();
+
+  /// The energy of each panel. Empty when they are not measured one by one.
+  Future<SourceReading<List<PanelEnergy>>> panels(Period period);
+
+  /// Every month since the first reading.
+  Future<SourceReading<ProductionHistory>> productionHistory();
 }
