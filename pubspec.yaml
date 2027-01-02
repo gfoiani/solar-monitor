@@ -1,7 +1,7 @@
 name: solar_monitor
 description: "SolarEdge production and FoxESS battery data in one place"
 publish_to: 'none'
-version: 0.3.2+7
+version: 0.4.0+8
 
 environment:
   sdk: ^3.14.4
