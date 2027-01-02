@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'core/api/fox_ess/fox_ess_client.dart';
 import 'core/api/solar_edge/solar_edge_client.dart';
@@ -38,6 +39,11 @@ final secureStoreProvider = Provider<KeyValueStore>((ref) => const SecureKeyValu
 final cacheStoreProvider = Provider<ReadingStore>((ref) => CacheKeyValueStore());
 final preferenceStoreProvider = Provider<KeyValueStore>((ref) => PreferenceKeyValueStore());
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// As written in the installed APK, so it always tells which release is running.
+final appVersionProvider = FutureProvider<String>((ref) => installedVersion());
+
+Future<String> installedVersion() async => (await PackageInfo.fromPlatform()).version;
 
 final accountCheckerProvider = Provider<AccountChecker>(
   (ref) => AccountChecker(client: ref.watch(httpClientProvider), now: ref.watch(clockProvider)),

@@ -24,6 +24,7 @@
   "savingsNoteManyPrices": "An estimate for energy only: each month uses the price that applied then. It leaves out the fixed charges on the bill and the cost of the system.",
   "savingsNoteInverter": "The battery inverter uses about {kwh} a day for itself. Without the system you would not pay for it, so it does not count as saved.",
   "deleteAll": "Delete all data",
+  "appVersion": "Version {version}",
   "deleteAllTitle": "Delete everything?",
   "deleteAllConfirm": "Delete",
   "deleteAllBody": "Credentials, prices and saved data will be removed from this phone. Your SolarEdge and FoxESS accounts do not change.",
