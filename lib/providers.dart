@@ -16,6 +16,8 @@ import 'core/data/language_store.dart';
 import 'core/data/plant_repository.dart';
 import 'core/data/rejected_login_store.dart';
 import 'core/data/settings_store.dart';
+import 'core/data/theme_choice.dart';
+import 'core/data/theme_store.dart';
 import 'core/energy/currency.dart';
 import 'core/energy/period.dart';
 import 'core/energy/prices.dart';
@@ -53,6 +55,21 @@ class LanguageNotifier extends AsyncNotifier<AppLanguage?> {
   Future<void> choose(AppLanguage? language) async {
     await LanguageStore(ref.read(preferenceStoreProvider)).save(language);
     state = AsyncData(language);
+  }
+}
+
+// ---- Theme -----------------------------------------------------------------------
+
+/// Null to follow the phone.
+final themeProvider = AsyncNotifierProvider<ThemeNotifier, ThemeChoice?>(ThemeNotifier.new);
+
+class ThemeNotifier extends AsyncNotifier<ThemeChoice?> {
+  @override
+  Future<ThemeChoice?> build() => ThemeStore(ref.watch(preferenceStoreProvider)).load();
+
+  Future<void> choose(ThemeChoice? theme) async {
+    await ThemeStore(ref.read(preferenceStoreProvider)).save(theme);
+    state = AsyncData(theme);
   }
 }
 
