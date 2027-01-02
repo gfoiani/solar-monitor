@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,6 +56,7 @@ class _SolarMonitorAppState extends ConsumerState<SolarMonitorApp> with WidgetsB
         ThemeChoice.light => ThemeMode.light,
         ThemeChoice.dark => ThemeMode.dark,
       },
+      builder: (_, child) => _SystemBar(child: child!),
       // Until the choices are known, no text in what may be the wrong language or colors.
       home: _isUnknown(language) || _isUnknown(theme) ? const _Waiting() : const _Root(),
     );
@@ -62,6 +64,29 @@ class _SolarMonitorAppState extends ConsumerState<SolarMonitorApp> with WidgetsB
 }
 
 bool _isUnknown(AsyncValue<Object?> choice) => choice.isLoading && !choice.hasValue;
+
+/// Colors the navigation bar of Android like the app: on its own it follows the phone. Color and
+/// buttons go together, or on some versions the buttons would not be seen.
+class _SystemBar extends StatelessWidget {
+  const _SystemBar({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        systemNavigationBarColor: theme.scaffoldBackgroundColor,
+        systemNavigationBarIconBrightness: switch (theme.brightness) {
+          Brightness.light => Brightness.dark,
+          Brightness.dark => Brightness.light,
+        },
+      ),
+      child: child,
+    );
+  }
+}
 
 class _Waiting extends StatelessWidget {
   const _Waiting();

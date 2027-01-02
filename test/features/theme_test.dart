@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_monitor/core/data/key_value_store.dart';
 import 'package:solar_monitor/core/data/plant_repository.dart';
+import 'package:solar_monitor/shared/energy_colors.dart';
 
 import 'helpers.dart';
 
@@ -88,5 +90,33 @@ void main() {
 
     expect(find.text('Oggi'), findsOneWidget);
     expect(_shown(tester), Brightness.light);
+  });
+
+  // An update must find what the version before it saved.
+  for (final (code, brightness) in [('light', Brightness.light), ('dark', Brightness.dark)]) {
+    testWidgets('reads the saved theme: $code', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = switch (brightness) {
+        Brightness.light => Brightness.dark,
+        Brightness.dark => Brightness.light,
+      };
+      final preferences = InMemoryKeyValueStore();
+      await preferences.write('theme', code);
+      await pump(tester, preferences: preferences);
+
+      expect(_shown(tester), brightness);
+    });
+  }
+
+  testWidgets('the navigation bar of Android follows the app, not the phone', (tester) async {
+    await pump(tester);
+    await _openThemes(tester);
+
+    await scrollAndTap(tester, find.text('Scuro'));
+    expect(SystemChrome.latestStyle?.systemNavigationBarIconBrightness, Brightness.light);
+    expect(SystemChrome.latestStyle?.systemNavigationBarColor, appTheme(Brightness.dark).scaffoldBackgroundColor);
+
+    await scrollAndTap(tester, find.text('Chiaro'));
+    expect(SystemChrome.latestStyle?.systemNavigationBarIconBrightness, Brightness.dark);
+    expect(SystemChrome.latestStyle?.systemNavigationBarColor, appTheme(Brightness.light).scaffoldBackgroundColor);
   });
 }

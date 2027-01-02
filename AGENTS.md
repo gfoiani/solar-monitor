@@ -97,7 +97,8 @@ fvm flutter build apk --target-platform android-arm,android-arm64  # 32-bit phon
   `lib/shared/failure_texts.dart` turns it into words. Tests check both.
 - **Numbers, money and dates go through `Formats`**, which knows the language and the country.
 - **A currency is only a name for the prices.** It is saved with them, a missing one is the euro,
-  and changing it converts nothing. The language and the theme are saved apart, and outlive "delete all data".
+  and changing it converts nothing. The language and the theme are saved apart, and outlive
+  "delete all data".
 - The README and the release notes are in Italian; code, comments and the other docs in English.
 - **The repository is public.** No credentials, serial numbers, Site IDs or personal details in
   code, tests, docs, screenshots or commit messages. Screenshots use the sample data.
