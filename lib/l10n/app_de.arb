@@ -24,6 +24,7 @@
   "savingsNoteManyPrices": "Eine Schätzung nur für die Energie: Jeder Monat wird mit dem damals gültigen Preis berechnet. Grundgebühren und Kosten der Anlage sind nicht enthalten.",
   "savingsNoteInverter": "Der Batterie-Wechselrichter verbraucht selbst etwa {kwh} am Tag. Ohne Anlage würdest du das nicht bezahlen, deshalb zählt es nicht als gespart.",
   "deleteAll": "Alle Daten löschen",
+  "appVersion": "Version {version}",
   "deleteAllTitle": "Alles löschen?",
   "deleteAllConfirm": "Löschen",
   "deleteAllBody": "Zugangsdaten, Preise und gespeicherte Daten werden von diesem Telefon entfernt. Deine Konten bei SolarEdge und FoxESS ändern sich nicht.",

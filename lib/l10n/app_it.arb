@@ -47,6 +47,14 @@
     }
   },
   "deleteAll": "Cancella tutti i dati",
+  "appVersion": "Versione {version}",
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "deleteAllTitle": "Cancellare tutto?",
   "deleteAllConfirm": "Cancella",
   "deleteAllBody": "Da questo telefono spariscono credenziali, prezzi e dati salvati. I tuoi account SolarEdge e FoxESS non cambiano.",
