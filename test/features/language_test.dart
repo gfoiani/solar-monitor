@@ -147,7 +147,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '$tab');
       }
-      for (final page in [Icons.link, Icons.payments_outlined, Icons.language, Icons.currency_exchange]) {
+      for (final page in [
+        Icons.link,
+        Icons.payments_outlined,
+        Icons.language,
+        Icons.currency_exchange,
+        Icons.brightness_6_outlined,
+      ]) {
         await scrollAndTap(tester, find.byIcon(Icons.settings_outlined));
         await scrollAndTap(tester, find.byIcon(page));
         expect(tester.takeException(), isNull, reason: '$page');
